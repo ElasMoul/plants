@@ -228,7 +228,8 @@ class SpeciesEnrichmentServiceImplTest {
             + " when the flag is on (D022, Chunk 3)")
     void shouldRouteOllamaThroughGatewayWhenFlagOn() {
       enableGateway();
-      when(ollamaClient.getModel()).thenReturn("gemma3:4b");
+      when(ollamaClient.getModel())
+          .thenReturn("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
       when(speciesRepository.findById(SPECIES_ID)).thenReturn(Optional.of(draftSpecies()));
       io.platform.contracts.aigateway.AiResponse response =
           new io.platform.contracts.aigateway.AiResponse();
@@ -238,7 +239,7 @@ class SpeciesEnrichmentServiceImplTest {
           "careOverview":"Bright indirect light, water weekly.",\
           "imageUrl":"https://example.com/monstera.jpg","source":"AI"}
           """);
-      response.setModel("gemma3:4b");
+      response.setModel("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
       response.setProvider("ollama");
       response.setTokensIn(1);
       response.setTokensOut(1);
@@ -252,7 +253,8 @@ class SpeciesEnrichmentServiceImplTest {
       ArgumentCaptor<io.platform.contracts.aigateway.AiRequest> captor =
           ArgumentCaptor.forClass(io.platform.contracts.aigateway.AiRequest.class);
       verify(gatewayClient).request(captor.capture());
-      assertThat(captor.getValue().getModelHint()).isEqualTo("gemma3:4b");
+      assertThat(captor.getValue().getModelHint())
+          .isEqualTo("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
     }
   }
 

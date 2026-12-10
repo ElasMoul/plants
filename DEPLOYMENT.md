@@ -157,7 +157,7 @@ openssl req -x509 -newkey rsa:2048 -keyout self.key -out self.crt -days 365 \
 | `DB_USERNAME` / `DB_PASSWORD` | Yes | Postgres credentials |
 | `REDIS_HOST` / `REDIS_PORT` | Yes | Redis connection |
 | `JWT_SECRET` | Yes | Min 64 chars — PlantPal's own auth, unrelated to platform identity |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Yes (dev default) | Local AI — plant care planning & chat |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Yes (dev default) | Local AI — plant care planning & chat. Text only (default `hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`); there is no local vision model |
 | `PLANTNET_API_KEY` | Yes | PlantNet species identification API |
 | `GITHUB_TOKEN` / `GITHUB_BASE_URL` / `GITHUB_*_MODEL` | Yes | GitHub Models (vision identification/annotation, text) |
 | `DEEPSEEK_MODEL` | Yes | Care-plan/cure-advice model (via GitHub Models endpoint) |

@@ -353,10 +353,10 @@ function defaultPreferences(): MockPreferences {
     visionModelPreference: 'ANTHROPIC_CLAUDE',
     reasoningModelPreference: 'ANTHROPIC_CLAUDE',
     visionModelAvailability: {
-      GITHUB_GPT4O: true, GITHUB_GPT41: true, OLLAMA_GEMMA3: true, PLANTNET: true, ANTHROPIC_CLAUDE: true,
+      GITHUB_GPT4O: true, GITHUB_GPT41: true, PLANTNET: true, ANTHROPIC_CLAUDE: true,
     },
     reasoningModelAvailability: {
-      DEEPSEEK_R1: true, GITHUB_O4_MINI: true, GITHUB_GPT41_MINI: true, OLLAMA_GEMMA3: true, ANTHROPIC_CLAUDE: true,
+      DEEPSEEK_R1: true, GITHUB_O4_MINI: true, GITHUB_GPT41_MINI: true, OLLAMA_QWEN4: true, ANTHROPIC_CLAUDE: true,
     },
     plantnetProject: 'all',
     plantnetLang: 'en',

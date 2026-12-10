@@ -441,7 +441,7 @@ export const FR: Readonly<Record<string, string>> = {
   "Claude": "Claude",
   "Anthropic Claude — strong reasoning about visible health issues": "Anthropic Claude — analyse approfondie des problèmes de santé visibles",
   "Offline": "Hors ligne",
-  "Ollama (gemma3)": "Ollama (gemma3)",
+  "Ollama (Qwen 4)": "Ollama (Qwen 4)",
   "Fully local — no API quota, needs Ollama running": "Entièrement local — sans quota d’API, nécessite Ollama",
   "Balanced": "Équilibré",
   "DeepSeek-R1": "DeepSeek-R1",

@@ -461,7 +461,7 @@ export const AR: Readonly<Record<string, string>> = {
   "Claude": "Claude",
   "Anthropic Claude — strong reasoning about visible health issues": "Anthropic Claude — استدلال قوي بشأن المشكلات الصحية الظاهرة",
   "Offline": "دون اتصال",
-  "Ollama (gemma3)": "Ollama (gemma3)",
+  "Ollama (Qwen 4)": "Ollama (Qwen 4)",
   "Fully local — no API quota, needs Ollama running": "محلي بالكامل — لا يستهلك حصة API، ويتطلب تشغيل Ollama",
   "Balanced": "متوازن",
   "DeepSeek-R1": "DeepSeek-R1",

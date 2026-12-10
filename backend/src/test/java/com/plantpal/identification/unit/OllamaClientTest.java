@@ -342,65 +342,6 @@ class OllamaClientTest {
     }
   }
 
-  @Nested
-  @DisplayName("vision (/api/generate)")
-  class Vision {
-
-    @Test
-    @DisplayName("identifyPlant sends a resized JPEG, keep_alive and the user context")
-    void identifyPlant() throws Exception {
-      server.enqueue(generateReply("{\"species\":\"Ficus\"}"));
-      server.enqueue(generateReply("{\"species\":\"Ficus\"}"));
-
-      assertThat(ollamaClient.identifyPlant(pngBytes(), "image/png", "brown tips"))
-          .isEqualTo("{\"species\":\"Ficus\"}");
-      ollamaClient.identifyPlant(pngBytes(), "image/png");
-
-      RecordedRequest first = server.takeRequest();
-      assertThat(first.getPath()).isEqualTo("/api/generate");
-      var json = new ObjectMapper().readTree(first.getBody().readUtf8());
-      assertThat(json.path("model").asText()).isEqualTo(MODEL);
-      assertThat(json.path("keep_alive").asText()).isEqualTo("10m");
-      assertThat(json.path("stream").asBoolean()).isFalse();
-      assertThat(json.path("images")).hasSize(1);
-      assertThat(json.path("prompt").asText()).contains("The user wants to know: brown tips.");
-      assertThat(sentBody()).doesNotContain("The user wants to know");
-    }
-
-    @Test
-    @DisplayName("analyzeRegions uses the annotation prompt")
-    void analyzeRegions() throws Exception {
-      server.enqueue(generateReply("{\"regions\":[]}"));
-
-      assertThat(ollamaClient.analyzeRegions(pngBytes(), "image/png"))
-          .isEqualTo("{\"regions\":[]}");
-      assertThat(sentBody()).contains("identify all plant and disease regions");
-    }
-
-    @Test
-    @DisplayName("blank vision replies are 502, unreachable Ollama is 503")
-    void visionFailures() throws IOException {
-      byte[] image = pngBytes();
-      server.enqueue(generateReply("  "));
-      server.enqueue(generateReply(""));
-
-      assertThatThrownBy(() -> ollamaClient.identifyPlant(image, "image/png"))
-          .extracting(e -> ((PlantPalException) e).getErrorCode())
-          .isEqualTo(502);
-      assertThatThrownBy(() -> ollamaClient.analyzeRegions(image, "image/png"))
-          .extracting(e -> ((PlantPalException) e).getErrorCode())
-          .isEqualTo(502);
-
-      server.shutdown();
-      assertThatThrownBy(() -> ollamaClient.identifyPlant(image, "image/png"))
-          .extracting(e -> ((PlantPalException) e).getErrorCode())
-          .isEqualTo(503);
-      assertThatThrownBy(() -> ollamaClient.analyzeRegions(image, "image/png"))
-          .extracting(e -> ((PlantPalException) e).getErrorCode())
-          .isEqualTo(503);
-    }
-  }
-
   private String sentBody() throws InterruptedException {
     return server.takeRequest().getBody().readUtf8();
   }
@@ -417,18 +358,6 @@ class OllamaClientTest {
         "{\"message\":{\"role\":\"assistant\",\"content\":"
             + new ObjectMapper().writeValueAsString(content)
             + "},\"done\":true}");
-  }
-
-  private static MockResponse generateReply(String response) throws IOException {
-    return jsonResponse(
-        "{\"response\":" + new ObjectMapper().writeValueAsString(response) + ",\"done\":true}");
-  }
-
-  private static byte[] pngBytes() throws IOException {
-    var image = new java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB);
-    var out = new java.io.ByteArrayOutputStream();
-    javax.imageio.ImageIO.write(image, "png", out);
-    return out.toByteArray();
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────

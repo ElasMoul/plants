@@ -6,6 +6,9 @@
 
 ## [Unreleased] (opened 2026-07-04)
 
+### Changed
+- Local model: the Ollama text model is now Qwen 4 (`hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`), replacing `gemma3:4b` as the `OLLAMA_MODEL` default and as the gateway `modelHint`. The reasoning preference `OLLAMA_GEMMA3` is renamed to `OLLAMA_QWEN4` (migration 049 moves stored values and the admin model setting). Qwen 4 has no vision, so there is no local vision model: the local vision option is no longer offered, it is reported unavailable, and a scan by a user who still has it stored fails with a message asking them to choose another vision model.
+
 ### Fixed
 - Admin overview (PLA-134): the identification-verdicts card body (description, date range, Right/Wrong/Not sure counts) now sits inside the card's inner padding on desktop and mobile, and the counts reuse the stat-card label styling. Strings already follow the app language; a template test now guards the layout classes and the `t` translation keys (en/fr).
 
