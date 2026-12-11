@@ -387,7 +387,6 @@ const VISION_OPTIONS: { value: string; name: string; note: string }[] = [
   { value: 'GITHUB_GPT41', name: 'GPT-4.1', note: 'Frontier' },
   { value: 'DEEPSEEK_FLASH', name: 'DeepSeek V4.1 Flash', note: 'Fast' },
   { value: 'ANTHROPIC_CLAUDE', name: 'Claude', note: 'Specialist' },
-  { value: 'OLLAMA_GEMMA3', name: 'Gemma 3', note: 'Offline' },
   { value: 'PLANTNET', name: 'PlantNet', note: 'Balanced' },
 ];
 
@@ -397,7 +396,7 @@ const REASONING_OPTIONS: { value: string; name: string; note: string }[] = [
   { value: 'GITHUB_O4_MINI', name: 'o4-mini', note: 'Frontier' },
   { value: 'DEEPSEEK_FLASH', name: 'DeepSeek V4.1 Flash', note: 'Fast' },
   { value: 'ANTHROPIC_CLAUDE', name: 'Claude', note: 'Specialist' },
-  { value: 'OLLAMA_GEMMA3', name: 'Gemma 3', note: 'Offline' },
+  { value: 'OLLAMA_QWEN4', name: 'Qwen 4', note: 'Offline' },
 ];
 
 function modelOptions(

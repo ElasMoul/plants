@@ -78,14 +78,12 @@ public class AuthController {
       summary = "Verify an email address with the token from the emailed link",
       description =
           "Public. POST (not GET) so a mail scanner that prefetches links cannot spend the token.")
-  @ApiResponses({
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "200",
-        description = "Email verified"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "400",
-        description = "Link unknown, altered, already used or expired")
-  })
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Email verified")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "Link unknown, altered, already used or expired")
   @PostMapping("/verify-email")
   public ResponseEntity<ApiResponse<Void>> verifyEmail(
       @Valid @RequestBody VerifyEmailRequest request) {
@@ -94,14 +92,12 @@ public class AuthController {
   }
 
   @Operation(summary = "Send a new verification email to the signed-in user")
-  @ApiResponses({
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "200",
-        description = "Sent, or already verified (nothing sent)"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "429",
-        description = "Too many verification emails requested")
-  })
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Sent, or already verified (nothing sent)")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "429",
+      description = "Too many verification emails requested")
   @PostMapping("/verify-email/resend")
   public ResponseEntity<ApiResponse<Void>> resendVerification() {
     User user = (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();

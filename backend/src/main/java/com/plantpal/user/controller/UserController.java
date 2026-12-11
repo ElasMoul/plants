@@ -74,17 +74,15 @@ public class UserController {
   }
 
   @Operation(summary = "Change the current user's password")
-  @ApiResponses({
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "200",
-        description = "Password changed; the user's other sessions are signed out"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "400",
-        description = "Validation error or wrong current password"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "401",
-        description = "Unauthorized")
-  })
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Password changed; the user's other sessions are signed out")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "Validation error or wrong current password")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401",
+      description = "Unauthorized")
   @PutMapping("/me/password")
   public ResponseEntity<ApiResponse<Void>> changePassword(
       @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest http) {
@@ -94,20 +92,18 @@ public class UserController {
   }
 
   @Operation(summary = "Start changing the current user's email; the new address is verified")
-  @ApiResponses({
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "200",
-        description = "Confirmation link sent to the new address"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "400",
-        description = "Invalid or taken address, or wrong current password"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "401",
-        description = "Unauthorized"),
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(
-        responseCode = "429",
-        description = "Too many verification emails requested")
-  })
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "200",
+      description = "Confirmation link sent to the new address")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "400",
+      description = "Invalid or taken address, or wrong current password")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "401",
+      description = "Unauthorized")
+  @io.swagger.v3.oas.annotations.responses.ApiResponse(
+      responseCode = "429",
+      description = "Too many verification emails requested")
   @PutMapping("/me/email")
   public ResponseEntity<ApiResponse<Void>> changeEmail(
       @Valid @RequestBody ChangeEmailRequest request) {

@@ -25,6 +25,7 @@ import com.plantpal.user.entity.VisionModelPreference;
 import com.plantpal.user.repository.UserRepository;
 import com.plantpal.user.service.EmailVerificationService;
 import com.plantpal.user.service.UserService;
+import jakarta.validation.Valid;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -42,6 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserServiceImpl implements UserService, UserDetailsService {
 
   private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
+  private static final String USER_NOT_FOUND = "User not found";
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
@@ -152,7 +154,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
     return toPreferencesResponse(user);
   }
 
@@ -162,10 +164,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     User user =
         userRepository
             .findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-    if (request.getLanguage() != null) user.setLanguage(request.getLanguage());
-    if (request.getFirstName() != null) user.setFirstName(request.getFirstName().trim());
-    if (request.getLastName() != null) user.setLastName(request.getLastName().trim());
+            .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
+    if (request.getLanguage() != null) {
+      user.setLanguage(request.getLanguage());
+    }
+    if (request.getFirstName() != null) {
+      user.setFirstName(request.getFirstName().trim());
+    }
+    if (request.getLastName() != null) {
+      user.setLastName(request.getLastName().trim());
+    }
     if (request.getAiModelPreference() != null) {
       user.setAiModelPreference(request.getAiModelPreference());
     }
@@ -206,7 +214,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
   @Override
   @Transactional
-  public void changePassword(Long userId, String currentJti, ChangePasswordRequest request) {
+  public void changePassword(Long userId, String currentJti, @Valid ChangePasswordRequest request) {
     User user = requireUser(userId);
     requireCurrentPassword(user, request.getCurrentPassword());
     user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
@@ -217,7 +225,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
   @Override
   @Transactional
-  public void requestEmailChange(Long userId, ChangeEmailRequest request) {
+  public void requestEmailChange(Long userId, @Valid ChangeEmailRequest request) {
     requireCurrentPassword(requireUser(userId), request.getCurrentPassword());
     emailVerification.requestEmailChange(userId, request.getNewEmail());
   }
@@ -225,7 +233,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
   private User requireUser(Long userId) {
     return userRepository
         .findById(userId)
-        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        .orElseThrow(() -> new ResourceNotFoundException(USER_NOT_FOUND));
   }
 
   // 400 rather than 401: the caller IS authenticated, and a 401 makes the client sign them out.
@@ -279,7 +287,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
   }
 
   /**
-   * Every option here other than ANTHROPIC_CLAUDE has its required config (github.token,
+   * The local (OLLAMA_*) vision options are never available: there is no local vision model. Every
+   * other option here besides ANTHROPIC_CLAUDE has its required config (github.token,
    * app.plantnet.api-key) enforced at application startup, so it's always available once the app is
    * running — only Claude's API key is genuinely optional (see {@link AnthropicClient}).
    */
@@ -292,7 +301,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
               ? deepSeekDirect.isAvailable()
               : option == VisionModelPreference.ANTHROPIC_CLAUDE
                   ? anthropicClient.isAvailable()
-                  : true);
+                  : !option.name().startsWith("OLLAMA_"));
     }
     return availability;
   }

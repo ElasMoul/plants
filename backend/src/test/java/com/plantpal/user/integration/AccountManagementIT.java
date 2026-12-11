@@ -9,6 +9,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +21,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
@@ -39,7 +41,9 @@ class AccountManagementIT extends AbstractIntegrationTest {
 
   private final TestRestTemplate rest =
       new TestRestTemplate(
-          new RestTemplateBuilder().requestFactory(() -> new JdkClientHttpRequestFactory()));
+          new RestTemplateBuilder()
+              .requestFactory(
+                  (Supplier<ClientHttpRequestFactory>) JdkClientHttpRequestFactory::new));
 
   @Autowired private JdbcTemplate jdbc;
 
@@ -58,10 +62,11 @@ class AccountManagementIT extends AbstractIntegrationTest {
 
     assertThat(updated.getStatusCode()).isEqualTo(HttpStatus.OK);
     Map<String, Object> prefs = data(send(HttpMethod.GET, PREFS, null, jwt));
-    assertThat(prefs.get("firstName")).isEqualTo("Ada");
-    assertThat(prefs.get("lastName")).isEqualTo("Lovelace");
-    assertThat(prefs.get("language")).isEqualTo("fr");
-    assertThat(prefs.get("email")).isEqualTo(email);
+    assertThat(prefs)
+        .containsEntry("firstName", "Ada")
+        .containsEntry("lastName", "Lovelace")
+        .containsEntry("language", "fr")
+        .containsEntry("email", email);
   }
 
   @Test
@@ -88,7 +93,7 @@ class AccountManagementIT extends AbstractIntegrationTest {
     assertThat(
             send(HttpMethod.PUT, PREFS, Map.of("lastName", "x".repeat(101)), jwt).getStatusCode())
         .isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(data(send(HttpMethod.GET, PREFS, null, jwt)).get("firstName")).isEqualTo("Verif");
+    assertThat(data(send(HttpMethod.GET, PREFS, null, jwt))).containsEntry("firstName", "Verif");
   }
 
   @Test

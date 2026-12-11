@@ -5,8 +5,9 @@ export type AiModelPreference = 'DEEPSEEK' | 'DEEPSEEK_FLASH' | 'PLANTNET' | 'OL
 // independent choices. PLANTNET restored as a vision choice — PlantNetClient was never actually
 // removed backend-side, only dropped from this picker (see ARCHITECT.md).
 // T8.0: expanded to 5 options each + Claude (ANTHROPIC_CLAUDE serves both menus — Claude is
-// multimodal). OLLAMA_LLAVA kept only so older stored preference rows still type-check; the
-// picker no longer offers it — OLLAMA_GEMMA3 is its replacement.
+// multimodal). OLLAMA_LLAVA and OLLAMA_GEMMA3 are kept only so older stored preference rows still
+// type-check; no picker offers them. The local reasoning choice is OLLAMA_QWEN4; there is no local
+// vision model.
 export type VisionModelPreference =
   | 'GITHUB_GPT4O'
   | 'GITHUB_GPT41'
@@ -19,6 +20,7 @@ export type ReasoningModelPreference =
   | 'DEEPSEEK_R1'
   | 'GITHUB_O4_MINI'
   | 'GITHUB_GPT41_MINI'
+  | 'OLLAMA_QWEN4'
   | 'OLLAMA_GEMMA3'
   | 'DEEPSEEK_FLASH'
   | 'ANTHROPIC_CLAUDE'
