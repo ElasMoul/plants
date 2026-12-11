@@ -157,7 +157,7 @@ openssl req -x509 -newkey rsa:2048 -keyout self.key -out self.crt -days 365 \
 | `DB_USERNAME` / `DB_PASSWORD` | Yes | Postgres credentials |
 | `REDIS_HOST` / `REDIS_PORT` | Yes | Redis connection |
 | `JWT_SECRET` | Yes | Min 64 chars — PlantPal's own auth, unrelated to platform identity |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Yes (dev default) | Local AI — plant care planning & chat |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Yes (dev default) | Local AI — plant care planning & chat. Text only (default `hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`); there is no local vision model |
 | `PLANTNET_API_KEY` | Yes | PlantNet species identification API |
 | `GITHUB_TOKEN` / `GITHUB_BASE_URL` / `GITHUB_*_MODEL` | Yes | GitHub Models (vision identification/annotation, text) |
 | `DEEPSEEK_MODEL` | Yes | Care-plan/cure-advice model (via GitHub Models endpoint) |
@@ -167,6 +167,7 @@ openssl req -x509 -newkey rsa:2048 -keyout self.key -out self.crt -days 365 \
 | `CORS_ALLOWED_ORIGINS` | Yes | Frontend origin(s) |
 | `APP_MAIL_PUBLIC_BASE_URL` | Staging/prod: yes (else links point at `http://localhost:4200`). Dev: no | Frontend origin used in verification email links (PLA-26), e.g. `https://plants.moulworks.com`. Must be http(s). See `docs/email-verification.md` |
 | `MAIL_TRANSPORT` / `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | Staging/prod: yes. Dev: no (`MAIL_TRANSPORT=log`) | Transactional email over SMTP (Resend: `smtp.resend.com`, user `resend`, password = API key). `MAIL_FROM` must use the verified sending domain. See `docs/transactional-email.md` |
+| `APP_PUBLIC_BASE_URL` | Staging/prod: yes (else links point at `http://localhost:4200`) | Public origin used to build links in reminder emails: the app link and `/api/v1/email/unsubscribe?token=...`. `/api/*` must be proxied to the backend on that origin (Vercel already does). No trailing path |
 
 **All of the above are held directly by PlantPal today** (Ollama, PlantNet, GitHub
 Models, Anthropic) — these are provider keys PlantPal already owned before joining
@@ -305,6 +306,36 @@ flag ignores an environment PR number.
 A start that reuses the environment already running for the same revision records the new
 idempotency key as an alias, so `review stop` under the newer key stops the running
 environment instead of exiting 4 (`review_environment_not_found`).
+
+## SonarQube quality gate (D112)
+
+The `sonar-gate` job of `.github/workflows/ci.yml` runs on every pull request whose base is `dev`
+or an epic branch (`epic/**`), after `Backend CI` and `Frontend CI` pass. It scans the PR merge ref
+on the self-hosted runner and fails the job when the SonarQube quality gate fails (new-code
+conditions). Fork PRs never reach the self-hosted runner and fail by design.
+
+- **Why epics too:** a change that would fail the gate is caught on the task PR into the epic,
+  not later on the epic PR into `dev`.
+- **Scans are serialized** (one `sonar-gate` concurrency group: Community Edition keeps a single
+  analysis history), so PRs into epic branches queue behind PRs into `dev` and each other and wait
+  their turn.
+- **Forge setting (owner):** the check is only enforced on GitHub when `sonar-gate` is a required
+  status check in the branch rules; add it to the `epic/**` rule as well as `dev`.
+
+## Secret scanning (required check)
+
+The `Secret Scanning` workflow (`.github/workflows/secret-scan.yml`, gitleaks) has one job,
+`Detect secrets`. It runs on every push and on every pull request into `dev`, `main` and
+`epic/**`, and it is a **required check** (`app.yaml` `delivery.requiredChecks`). Do not rename
+the job: the name is the check name.
+
+- **A finding is real until proven otherwise.** If it is a real secret, rotate it first (the
+  value stays in git history), then remove it.
+- **Allowlisting a fixture** that only looks like a secret: add the exact finding fingerprint
+  (`<commit>:<file>:<rule>:<line>`, printed by `gitleaks detect -v`) to `.gitleaksignore`, with a
+  comment saying why it is not a credential. Never allowlist a directory or a whole rule.
+- **Forge setting (owner):** the check is only enforced on GitHub when `Detect secrets` is a
+  required status check in the branch rules for `dev`, `main` and `epic/**`.
 
 ## Security posture
 

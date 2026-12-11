@@ -213,6 +213,21 @@ class UserServiceTest {
       // Then
       assertThat(response.getBusinessTier()).isFalse();
     }
+
+    @Test
+    @DisplayName("should offer the local model for reasoning but not for vision")
+    void shouldReportNoLocalVisionModel() {
+      var user = aUser().withId(1L).build();
+      when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+      UserPreferencesResponse response = userService.getPreferences(1L);
+
+      assertThat(response.getVisionModelAvailability())
+          .containsEntry("OLLAMA_GEMMA3", false)
+          .containsEntry("OLLAMA_LLAVA", false)
+          .containsEntry("PLANTNET", true);
+      assertThat(response.getReasoningModelAvailability()).containsEntry("OLLAMA_QWEN4", true);
+    }
   }
 
   @Nested
