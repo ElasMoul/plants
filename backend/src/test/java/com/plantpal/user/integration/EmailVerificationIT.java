@@ -125,8 +125,9 @@ class EmailVerificationIT extends AbstractIntegrationTest {
 
     assertThat(tampered.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(random.getBody()).containsEntry("message", tampered.getBody().get("message"));
-    assertThat(reused.getBody()).containsEntry("message", tampered.getBody().get("message"));
-    assertThat(reused.getBody()).containsEntry("errorCode", tampered.getBody().get("errorCode"));
+    assertThat(reused.getBody())
+        .containsEntry("message", tampered.getBody().get("message"))
+        .containsEntry("errorCode", tampered.getBody().get("errorCode"));
   }
 
   @Test

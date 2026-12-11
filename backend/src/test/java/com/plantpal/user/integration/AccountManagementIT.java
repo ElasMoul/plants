@@ -62,10 +62,11 @@ class AccountManagementIT extends AbstractIntegrationTest {
 
     assertThat(updated.getStatusCode()).isEqualTo(HttpStatus.OK);
     Map<String, Object> prefs = data(send(HttpMethod.GET, PREFS, null, jwt));
-    assertThat(prefs).containsEntry("firstName", "Ada");
-    assertThat(prefs).containsEntry("lastName", "Lovelace");
-    assertThat(prefs).containsEntry("language", "fr");
-    assertThat(prefs).containsEntry("email", email);
+    assertThat(prefs)
+        .containsEntry("firstName", "Ada")
+        .containsEntry("lastName", "Lovelace")
+        .containsEntry("language", "fr")
+        .containsEntry("email", email);
   }
 
   @Test
