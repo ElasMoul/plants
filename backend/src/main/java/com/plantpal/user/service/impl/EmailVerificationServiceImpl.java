@@ -66,7 +66,11 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     this.tokens = tokens;
     this.mailService = mailService;
     this.clock = clock;
-    this.publicBaseUrl = publicBaseUrl.replaceAll("/+$", "");
+    String base = publicBaseUrl;
+    while (base.endsWith("/")) {
+      base = base.substring(0, base.length() - 1);
+    }
+    this.publicBaseUrl = base;
   }
 
   @Override
@@ -142,7 +146,7 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
       return;
     }
     enforceResendLimits(userId, clock.instant());
-    sendVerification(user);
+    issue(user, user.getEmail(), "");
   }
 
   @Override

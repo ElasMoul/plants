@@ -2,12 +2,14 @@ package com.plantpal.user.unit;
 
 import static com.plantpal.testdata.UserTestDataBuilder.aUser;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -107,7 +109,7 @@ class EmailVerificationServiceTest {
 
       ArgumentCaptor<EmailVerificationToken> saved =
           ArgumentCaptor.forClass(EmailVerificationToken.class);
-      verify(tokens, org.mockito.Mockito.times(2)).save(saved.capture());
+      verify(tokens, times(2)).save(saved.capture());
       assertThat(saved.getAllValues().get(0).getTokenHash())
           .isNotEqualTo(saved.getAllValues().get(1).getTokenHash());
     }
@@ -347,17 +349,18 @@ class EmailVerificationServiceTest {
     void allowsVerified() {
       when(users.existsByIdAndEmailVerifiedAtIsNotNull(7L)).thenReturn(true);
 
-      service.requireVerified(7L);
+      assertThatCode(() -> service.requireVerified(7L)).doesNotThrowAnyException();
     }
   }
 
   @Test
   @DisplayName("refuses a non-http base URL at construction")
   void rejectsBadBaseUrl() {
+    Clock clock = Clock.systemUTC();
     assertThatThrownBy(
             () ->
                 new EmailVerificationServiceImpl(
-                    users, tokens, mailService, Clock.systemUTC(), "javascript:alert(1)"))
+                    users, tokens, mailService, clock, "javascript:alert(1)"))
         .isInstanceOf(IllegalStateException.class);
   }
 }

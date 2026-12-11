@@ -22,11 +22,11 @@ public class UserPreferencesRequest {
   // Profile names (PLA-24). Nullable - omit to leave unchanged; when present they must be
   // non-blank and at most 100 characters (the registration limit).
   @jakarta.validation.constraints.Size(max = 100)
-  @jakarta.validation.constraints.Pattern(regexp = ".*\\S.*", message = "must not be blank")
+  @jakarta.validation.constraints.Pattern(regexp = "\\s*+\\S.*+", message = "must not be blank")
   private String firstName;
 
   @jakarta.validation.constraints.Size(max = 100)
-  @jakarta.validation.constraints.Pattern(regexp = ".*\\S.*", message = "must not be blank")
+  @jakarta.validation.constraints.Pattern(regexp = "\\s*+\\S.*+", message = "must not be blank")
   private String lastName;
 
   // Deprecated — superseded by visionModelPreference/reasoningModelPreference below. Nullable:

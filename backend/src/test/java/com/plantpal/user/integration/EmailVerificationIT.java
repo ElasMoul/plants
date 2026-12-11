@@ -18,6 +18,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -50,7 +52,9 @@ class EmailVerificationIT extends AbstractIntegrationTest {
   // would turn the very response these tests assert into a later 200; use a plain JDK client.
   private final TestRestTemplate rest =
       new TestRestTemplate(
-          new RestTemplateBuilder().requestFactory(() -> new JdkClientHttpRequestFactory()));
+          new RestTemplateBuilder()
+              .requestFactory(
+                  (Supplier<ClientHttpRequestFactory>) JdkClientHttpRequestFactory::new));
 
   @Autowired private JdbcTemplate jdbc;
   @Autowired private UserRepository users;
@@ -120,9 +124,9 @@ class EmailVerificationIT extends AbstractIntegrationTest {
     ResponseEntity<Map> reused = post(VERIFY, Map.of("token", token), null);
 
     assertThat(tampered.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(random.getBody().get("message")).isEqualTo(tampered.getBody().get("message"));
-    assertThat(reused.getBody().get("message")).isEqualTo(tampered.getBody().get("message"));
-    assertThat(reused.getBody().get("errorCode")).isEqualTo(tampered.getBody().get("errorCode"));
+    assertThat(random.getBody()).containsEntry("message", tampered.getBody().get("message"));
+    assertThat(reused.getBody()).containsEntry("message", tampered.getBody().get("message"));
+    assertThat(reused.getBody()).containsEntry("errorCode", tampered.getBody().get("errorCode"));
   }
 
   @Test
@@ -252,11 +256,11 @@ class EmailVerificationIT extends AbstractIntegrationTest {
     assertThat(isVerified(email)).isFalse();
     ResponseEntity<Map> prefs = get("/api/v1/users/me/preferences", jwt);
     assertThat(prefs.getStatusCode()).isEqualTo(HttpStatus.OK);
-    assertThat(data(prefs).get("emailVerified")).isEqualTo(false);
+    assertThat(data(prefs)).containsEntry("emailVerified", false);
     assertThat(get("/api/v1/plants", jwt).getStatusCode()).isEqualTo(HttpStatus.OK);
 
     jdbc.update("UPDATE users SET email_verified_at = NOW() WHERE email = ?", email);
-    assertThat(data(get("/api/v1/users/me/preferences", jwt)).get("emailVerified")).isEqualTo(true);
+    assertThat(data(get("/api/v1/users/me/preferences", jwt))).containsEntry("emailVerified", true);
   }
 
   @Test
@@ -268,9 +272,9 @@ class EmailVerificationIT extends AbstractIntegrationTest {
     ResponseEntity<Map> identify = postImage(jwt);
 
     assertThat(chat.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-    assertThat(chat.getBody().get("code")).isEqualTo("EMAIL_NOT_VERIFIED");
+    assertThat(chat.getBody()).containsEntry("code", "EMAIL_NOT_VERIFIED");
     assertThat(identify.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-    assertThat(identify.getBody().get("code")).isEqualTo("EMAIL_NOT_VERIFIED");
+    assertThat(identify.getBody()).containsEntry("code", "EMAIL_NOT_VERIFIED");
   }
 
   // --- helpers -----------------------------------------------------------------------------
