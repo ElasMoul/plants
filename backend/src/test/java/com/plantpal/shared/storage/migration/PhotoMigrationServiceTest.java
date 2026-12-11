@@ -80,8 +80,8 @@ class PhotoMigrationServiceTest {
     var summary = service.migrate(List.of("/photos/a.jpg", "/photos/b.png"), false);
 
     assertThat(summary).isEqualTo(new PhotoMigrationService.Summary(2, 2, 0, 0));
-    assertThat(target.objects.get("plantpal/a.jpg")).isEqualTo("/photos/a.jpg".getBytes());
-    assertThat(target.objects.get("plantpal/b.png")).isEqualTo("/photos/b.png".getBytes());
+    assertThat(target.objects).containsEntry("plantpal/a.jpg", "/photos/a.jpg".getBytes());
+    assertThat(target.objects).containsEntry("plantpal/b.png", "/photos/b.png".getBytes());
   }
 
   @Test

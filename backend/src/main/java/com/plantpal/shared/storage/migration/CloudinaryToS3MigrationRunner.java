@@ -95,8 +95,12 @@ public class CloudinaryToS3MigrationRunner implements ApplicationRunner {
         summary.skipped(),
         summary.failed());
 
-    int exitCode = summary.failed() > 0 ? 1 : 0;
-    System.exit(SpringApplication.exit(context, () -> exitCode));
+    if (summary.failed() > 0) {
+      // A failing runner makes SpringApplication.run fail: the context closes and the JVM exits
+      // non-zero.
+      throw new IllegalStateException(summary.failed() + " photo(s) failed to migrate");
+    }
+    SpringApplication.exit(context, () -> 0);
   }
 
   private PhotoSource buildSource() {
@@ -167,6 +171,7 @@ public class CloudinaryToS3MigrationRunner implements ApplicationRunner {
         s3.headObject(HeadObjectRequest.builder().bucket(bucket).key(key).build());
         return true;
       } catch (NoSuchKeyException e) {
+        log.debug("Object {} not in bucket yet", key, e);
         return false;
       }
     }
