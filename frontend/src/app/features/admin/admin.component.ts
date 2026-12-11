@@ -320,7 +320,7 @@ export class AdminComponent implements OnInit {
           ANTHROPIC_CLAUDE: "Claude",
           GITHUB_GPT4O: "GPT-4o",
           GITHUB_GPT41: "GPT-4.1",
-          OLLAMA_GEMMA3: "Gemma 3",
+          OLLAMA_QWEN4: "Qwen 4",
           PLANTNET: "PlantNet",
           DEEPSEEK_R1: "DeepSeek R1",
           GITHUB_O4_MINI: "o4-mini",
