@@ -16,3 +16,13 @@ geolocation prompt, geocoding or IP lookup behind these fields. Nothing consumes
 
 > The canonical PLA-57 map was not found in this repository; this file records the entries so they
 > can be merged into it.
+
+## Plant photos — storage location (PLA-135)
+
+| Data | Stored in | Region | Notes |
+|---|---|---|---|
+| Uploaded plant photos | Private S3-compatible bucket (OVH Object Storage, Paris or Gravelines) when `app.storage.type=s3`; Redis keeps a 30-day byte cache | EU | Reached only through the backend's `/photos/{uuid}.{ext}`; no public bucket access |
+
+Cloudinary (US data centres by default) stops being a storage location once production is
+switched to `STORAGE_TYPE=s3`, **after** the one-off copy of existing photos into the bucket.
+Until that switch, deployments on `STORAGE_TYPE=cloudinary` still store photos there.

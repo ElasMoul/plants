@@ -17,11 +17,12 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Durable photo store for production ({@code app.storage.type=cloudinary}) — the container
- * filesystem on Railway is wiped every deploy, so photos live in Cloudinary instead. The URL
- * contract is IDENTICAL to {@link LocalFileStorageService} ({@code /photos/{uuid}.{ext}}), and the
- * same Redis byte-cache/dedup keys are used, so nothing downstream (DB rows, frontend, the
- * identification pipeline's {@code loadPhotoBytes}) can tell the difference.
+ * Durable photo store for deployments that keep photos in Cloudinary ({@code
+ * app.storage.type=cloudinary}) — the container filesystem is wiped on redeploy, so photos live in
+ * Cloudinary instead (EU alternative: {@link S3FileStorageService}). The URL contract is IDENTICAL
+ * to {@link LocalFileStorageService} ({@code /photos/{uuid}.{ext}}), and the same Redis
+ * byte-cache/dedup keys are used, so nothing downstream (DB rows, frontend, the identification
+ * pipeline's {@code loadPhotoBytes}) can tell the difference.
  *
  * <p>Deliberately NOT annotated {@code @Service}: the single constructor takes pre-built
  * collaborators so unit tests can mock the SDK, and the Spring bean (conditional on

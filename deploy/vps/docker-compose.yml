@@ -49,7 +49,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    # Every app variable (JWT_SECRET, ANTHROPIC_API_KEY, CLOUDINARY_URL, ...) comes
+    # Every app variable (JWT_SECRET, ANTHROPIC_API_KEY, CLOUDINARY_URL, S3_*, ...) comes
     # from .env; the two connection URLs are derived here so the passwords live once.
     env_file: .env
     environment:
@@ -58,7 +58,7 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=50}
     volumes:
-      # Only used when STORAGE_TYPE=local; Cloudinary is the recommended prod store.
+      # Only used when STORAGE_TYPE=local; an EU S3 bucket (STORAGE_TYPE=s3) is the recommended prod store.
       - photos:/tmp/plantpal/photos
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
