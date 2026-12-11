@@ -309,3 +309,6 @@ The Classic app now includes an administrator workspace at `/admin`: community
 overview, user management, AI model visibility, and an activity log. See
 [the setup and operation guide](docs/admin-console.md) for provisioning the first
 administrator and the exact Settings visibility semantics.
+
+Social-account linking rules (for the Google and Facebook login work) are in
+[the linking policy](docs/social-account-linking.md).
