@@ -249,7 +249,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
   }
 
   /**
-   * Every option here other than ANTHROPIC_CLAUDE has its required config (github.token,
+   * The local (OLLAMA_*) vision options are never available: there is no local vision model. Every
+   * other option here besides ANTHROPIC_CLAUDE has its required config (github.token,
    * app.plantnet.api-key) enforced at application startup, so it's always available once the app is
    * running — only Claude's API key is genuinely optional (see {@link AnthropicClient}).
    */
@@ -262,7 +263,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
               ? deepSeekDirect.isAvailable()
               : option == VisionModelPreference.ANTHROPIC_CLAUDE
                   ? anthropicClient.isAvailable()
-                  : true);
+                  : !option.name().startsWith("OLLAMA_"));
     }
     return availability;
   }
