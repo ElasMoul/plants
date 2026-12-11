@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <!-- PLA-128: Arabic accounts move to English, previous value kept for reversal.
+         Stored AI text (ai_translations, plant_text_*, identifications, care plans, chat, ...)
+         is deliberately NOT touched: Arabic text stays as it is (owner decision, PLA-125).
+         previous_language stays after a forward run until the owner approves removing it. -->
+    <changeSet id="050-arabic-users-to-english-column" author="plantpal">
+        <addColumn tableName="users">
+            <column name="previous_language" type="VARCHAR(8)"/>
+        </addColumn>
+        <rollback>
+            <sql>UPDATE users SET language = previous_language WHERE previous_language = 'ar'</sql>
+            <dropColumn tableName="users" columnName="previous_language"/>
+        </rollback>
+    </changeSet>
+    <changeSet id="050-arabic-users-to-english-data" author="plantpal">
+        <sqlFile path="db/changelog/sql/050_arabic_users_to_english.sql" relativeToChangelogFile="false"
+                 splitStatements="true" endDelimiter=";"/>
+        <rollback/>
+    </changeSet>
+</databaseChangeLog>
