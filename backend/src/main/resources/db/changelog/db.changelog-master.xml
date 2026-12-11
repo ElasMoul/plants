@@ -125,5 +125,7 @@
     <include file="db/changelog/migrations/045_plant_groups.sql"/>
     <include file="db/changelog/migrations/046_plant_journal_events.sql"/>
     <include file="db/changelog/migrations/047_email_outbox.sql"/>
+    <include file="db/changelog/migrations/048_reminder_preferences.sql"/>
     <include file="db/changelog/migrations/048_units_time_zone.sql"/>
+    <include file="db/changelog/migrations/049_local_model_qwen4.sql"/>
 </databaseChangeLog>

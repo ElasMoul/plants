@@ -516,18 +516,19 @@ class TreatmentServiceTest {
 
     @Test
     @DisplayName(
-        "createTreatment() disease description should route OLLAMA_GEMMA3 through GatewayClient"
+        "createTreatment() disease description should route OLLAMA_QWEN4 through GatewayClient"
             + " with configured Ollama model")
     void createTreatmentShouldRouteOllamaDiseaseDescriptionThroughGateway() {
       enableGateway();
-      when(ollamaClient.getModel()).thenReturn("gemma3:4b");
+      when(ollamaClient.getModel())
+          .thenReturn("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
       when(userRepository.findById(USER_ID))
           .thenReturn(
               Optional.of(
                   com.plantpal.user.entity.User.builder()
                       .id(USER_ID)
                       .reasoningModelPreference(
-                          com.plantpal.user.entity.ReasoningModelPreference.OLLAMA_GEMMA3)
+                          com.plantpal.user.entity.ReasoningModelPreference.OLLAMA_QWEN4)
                       .build()));
       when(plantRepository.findByIdAndUserId(PLANT_ID, USER_ID))
           .thenReturn(Optional.of(ownedPlant()));
@@ -559,7 +560,8 @@ class TreatmentServiceTest {
       ArgumentCaptor<io.platform.contracts.aigateway.AiRequest> captor =
           ArgumentCaptor.forClass(io.platform.contracts.aigateway.AiRequest.class);
       verify(gatewayClient).request(captor.capture());
-      assertThat(captor.getValue().getModelHint()).isEqualTo("gemma3:4b");
+      assertThat(captor.getValue().getModelHint())
+          .isEqualTo("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
     }
   }
 
