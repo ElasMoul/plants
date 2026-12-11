@@ -14,8 +14,8 @@ export function detectTimeZone(): string | null {
 /** Browser locale when it matches the active app language, else that language default. */
 export function activeLocale(): string {
   const language = readLanguage();
-  const browser = typeof navigator !== 'undefined' ? navigator.language : '';
-  if (browser && browser.toLowerCase().startsWith(language)) return browser;
+  const browser = typeof navigator === 'undefined' ? '' : navigator.language;
+  if (browser?.toLowerCase().startsWith(language)) return browser;
   return LANGUAGES.find(l => l.code === language)?.locale ?? 'en-US';
 }
 
