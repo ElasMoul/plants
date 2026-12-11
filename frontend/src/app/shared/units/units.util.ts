@@ -20,19 +20,29 @@ export const metresToFeet = (m: number): number => compact(m * FEET_PER_METRE);
 export const mlToFlOz = (ml: number): number => compact(ml / ML_PER_FL_OZ);
 export const litresToGallons = (l: number): number => round(l / LITRES_PER_GALLON, 2);
 
+type Formatter = (value: number) => string;
+
+/** [metric, imperial] formatters per kind; length and volume have a small and a large scale. */
+const FORMATS: Record<UnitKind, { small: [Formatter, Formatter]; large: [Formatter, Formatter] }> = {
+  temperature: {
+    small: [v => `${round(v, 1)} °C`, v => `${celsiusToFahrenheit(v)} °F`],
+    large: [v => `${round(v, 1)} °C`, v => `${celsiusToFahrenheit(v)} °F`],
+  },
+  length: {
+    small: [v => `${round(v, 1)} cm`, v => `${cmToInches(v)} in`],
+    large: [v => `${round(v, 2)} m`, v => `${metresToFeet(v)} ft`],
+  },
+  volume: {
+    small: [v => `${round(v, 1)} ml`, v => `${mlToFlOz(v)} fl oz`],
+    large: [v => `${round(v, 2)} l`, v => `${litresToGallons(v)} gal`],
+  },
+};
+
 /** Format a canonical metric value in the chosen system, e.g. 18 temperature IMPERIAL gives `64 °F`. */
 export function formatUnit(value: number | null | undefined, kind: UnitKind, system: UnitSystem, small = true): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '';
-  const imperial = system === 'IMPERIAL';
-  switch (kind) {
-    case 'temperature': return imperial ? `${celsiusToFahrenheit(value)} °F` : `${round(value, 1)} °C`;
-    case 'length':
-      if (small) return imperial ? `${cmToInches(value)} in` : `${round(value, 1)} cm`;
-      return imperial ? `${metresToFeet(value)} ft` : `${round(value, 2)} m`;
-    case 'volume':
-      if (small) return imperial ? `${mlToFlOz(value)} fl oz` : `${round(value, 1)} ml`;
-      return imperial ? `${litresToGallons(value)} gal` : `${round(value, 2)} l`;
-  }
+  const scale = small ? FORMATS[kind].small : FORMATS[kind].large;
+  return scale[system === 'IMPERIAL' ? 1 : 0](value);
 }
 
 const NUM = String.raw`\d+(?:[.,]\d+)?`;
@@ -58,14 +68,14 @@ export function convertUnitsInText(text: string | null | undefined, system: Unit
   if (!text) return text ?? '';
   if (system !== 'IMPERIAL') return text;
   return text
-    .replace(new RegExp(`${RANGE}\\s*°\\s*C(?![A-Za-z])`, 'g'),
+    .replace(new RegExp(String.raw`${RANGE}\s*°\s*C(?![A-Za-z])`, 'g'),
       (m, a, b) => convertRange(m, a, b, celsiusToFahrenheit, '°F'))
-    .replace(new RegExp(`${RANGE}\\s*cm(?![A-Za-z])`, 'g'),
+    .replace(new RegExp(String.raw`${RANGE}\s*cm(?![A-Za-z])`, 'g'),
       (m, a, b) => convertRange(m, a, b, cmToInches, 'in'))
-    .replace(new RegExp(`${RANGE}\\s*m(?![A-Za-z²³])`, 'g'),
+    .replace(new RegExp(String.raw`${RANGE}\s*m(?![A-Za-z²³])`, 'g'),
       (m, a, b) => convertRange(m, a, b, metresToFeet, 'ft'))
-    .replace(new RegExp(`${RANGE}\\s*(?:ml|mL|ML)(?![A-Za-z])`, 'g'),
+    .replace(new RegExp(String.raw`${RANGE}\s*(?:ml|mL|ML)(?![A-Za-z])`, 'g'),
       (m, a, b) => convertRange(m, a, b, mlToFlOz, 'fl oz'))
-    .replace(new RegExp(`${RANGE}\\s*(?:litres?|liters?|[lL])(?![A-Za-z])`, 'g'),
+    .replace(new RegExp(String.raw`${RANGE}\s*(?:litres?|liters?|[lL])(?![A-Za-z])`, 'g'),
       (m, a, b) => convertRange(m, a, b, litresToGallons, 'gal'));
 }

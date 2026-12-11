@@ -36,7 +36,7 @@ PlantPal routes AI calls to five providers depending on task and user preference
 | GitHub Models | gpt-4.1 | Alternate identification model |
 | GitHub Models | gpt-4o-mini | Visual annotation (polygon regions) |
 | DeepSeek (via GitHub Models / Azure endpoint) | DeepSeek-R1, o4-mini, gpt-4.1-mini | Care plan text, cure advice, disease description, species enrichment |
-| Ollama | gemma3:4b | Local vision + reasoning fallback |
+| Ollama | `hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M` | Local text only (reasoning + chat fallback); no local vision |
 | Anthropic | claude-sonnet-4-6 | Vision AND reasoning (multimodal); optional — gated on `ANTHROPIC_API_KEY` being set |
 
 ---
@@ -217,6 +217,21 @@ $env:SONAR_TOKEN = "<global analysis token>"   # My Account -> Security
 ```
 
 ---
+
+## End-to-end smoke test
+
+One Playwright scenario walks the core care loop: sign in, scan a fixture photo, save the plant, set a reminder and ask the chat one question. Each stage is a named `test.step`, so a failure reports which step broke. It runs in CI (`E2E Smoke` job) on every pull request.
+
+The backend must run with the `e2e` Spring profile, which swaps every AI provider and the mail sender for deterministic stubs (no real AI call, no email). The profile is opt-in and refuses to start together with `prod`, `staging` or `platform`.
+
+```bash
+docker-compose up -d postgres redis
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=dev,e2e -Dspring-boot.run.arguments=--server.port=8180
+cd frontend && ng serve --proxy-config proxy.conf.json   # http://localhost:4200
+cd frontend && npm run e2e:smoke
+```
+
+To point it at a review or dev environment, set one variable: `E2E_BASE_URL=https://<environment> npm run e2e:smoke`. The target must run the `e2e` profile; never aim it at production.
 
 ## Branch Strategy
 

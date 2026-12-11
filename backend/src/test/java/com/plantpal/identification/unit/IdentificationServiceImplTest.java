@@ -1556,12 +1556,10 @@ class IdentificationServiceImplTest {
 
     @Test
     @DisplayName(
-        "processIdentification: OLLAMA_LLAVA failure marks FAILED — no silent fallback to"
-            + " GITHUB_GPT4O")
-    void shouldMarkFailedWithoutFallbackWhenOllamaFails() throws Exception {
+        "processIdentification: a stored local vision preference marks FAILED — no local vision"
+            + " model, no silent fallback to GITHUB_GPT4O")
+    void shouldMarkFailedWithoutFallbackForLocalVision() throws Exception {
       when(fileStorageService.loadPhotoBytes(any())).thenReturn(new byte[] {1, 2, 3});
-      when(ollamaClient.identifyPlant(any(), any(), any()))
-          .thenThrow(new PlantPalException("Ollama unavailable", 503));
 
       Identification pendingEntity =
           Identification.builder()
@@ -2264,10 +2262,11 @@ class IdentificationServiceImplTest {
 
     @Test
     @DisplayName(
-        "should route OLLAMA_GEMMA3 cure advice through GatewayClient with configured Ollama model")
+        "should route OLLAMA_QWEN4 cure advice through GatewayClient with configured Ollama model")
     void shouldRouteOllamaCureAdviceThroughGateway() throws Exception {
       enableGateway();
-      when(ollamaClient.getModel()).thenReturn("gemma3:4b");
+      when(ollamaClient.getModel())
+          .thenReturn("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
       when(identificationRepository.findById(1L)).thenReturn(Optional.of(ownedIdentification()));
       when(gatewayClient.request(any())).thenReturn(gatewayResponse("1. Step one."));
       when(userRepository.findById(USER_ID))
@@ -2276,7 +2275,7 @@ class IdentificationServiceImplTest {
                   com.plantpal.user.entity.User.builder()
                       .id(USER_ID)
                       .reasoningModelPreference(
-                          com.plantpal.user.entity.ReasoningModelPreference.OLLAMA_GEMMA3)
+                          com.plantpal.user.entity.ReasoningModelPreference.OLLAMA_QWEN4)
                       .build()));
 
       identificationService.getCureAdvice(1L, req(), USER_ID).get();
@@ -2285,7 +2284,8 @@ class IdentificationServiceImplTest {
       ArgumentCaptor<io.platform.contracts.aigateway.AiRequest> captor =
           ArgumentCaptor.forClass(io.platform.contracts.aigateway.AiRequest.class);
       verify(gatewayClient).request(captor.capture());
-      assertThat(captor.getValue().getModelHint()).isEqualTo("gemma3:4b");
+      assertThat(captor.getValue().getModelHint())
+          .isEqualTo("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
     }
 
     @Test

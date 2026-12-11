@@ -190,7 +190,9 @@ class TranslationIT extends AbstractIntegrationTest {
     assertThat(registration.getStatusCode().is2xxSuccessful()).isTrue();
     User registered = users.findByEmail(email).orElseThrow();
     assertThat(registered.getLanguage()).isEqualTo("fr");
-    assertThat(((Map<?, ?>) registration.getBody().get("data")).get("language")).isEqualTo("fr");
+    @SuppressWarnings("unchecked")
+    Map<String, Object> registrationData = (Map<String, Object>) registration.getBody().get("data");
+    assertThat(registrationData).containsEntry("language", "fr");
     var headers = new HttpHeaders();
     headers.setBearerAuth(jwt.generateToken(registered, registered.getId()));
     var update =

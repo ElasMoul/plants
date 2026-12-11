@@ -154,7 +154,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         userRepository
             .findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-    if (request.getLanguage() != null) user.setLanguage(request.getLanguage());
+    if (request.getLanguage() != null) {
+      user.setLanguage(request.getLanguage());
+    }
     if (request.getAiModelPreference() != null) {
       user.setAiModelPreference(request.getAiModelPreference());
     }
@@ -220,6 +222,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
       try {
         user.setTimeZone(java.time.ZoneId.of(request.getTimeZone()).getId());
       } catch (java.time.DateTimeException e) {
+        log.debug("Rejected time zone {}", request.getTimeZone(), e);
         throw new ValidationException("Unknown time zone: " + request.getTimeZone());
       }
     }
@@ -249,7 +252,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
   }
 
   /**
-   * Every option here other than ANTHROPIC_CLAUDE has its required config (github.token,
+   * The local (OLLAMA_*) vision options are never available: there is no local vision model. Every
+   * other option here besides ANTHROPIC_CLAUDE has its required config (github.token,
    * app.plantnet.api-key) enforced at application startup, so it's always available once the app is
    * running — only Claude's API key is genuinely optional (see {@link AnthropicClient}).
    */
@@ -262,7 +266,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
               ? deepSeekDirect.isAvailable()
               : option == VisionModelPreference.ANTHROPIC_CLAUDE
                   ? anthropicClient.isAvailable()
-                  : true);
+                  : !option.name().startsWith("OLLAMA_"));
     }
     return availability;
   }

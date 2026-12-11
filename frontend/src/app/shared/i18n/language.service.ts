@@ -84,7 +84,7 @@ export class LanguageService {
   }
 
   select(language: string): void {
-    if (this.saving || !SUPPORTED_LANGUAGES.some(code => code === language) || language === this.language) return;
+    if (this.saving || !(SUPPORTED_LANGUAGES as readonly string[]).includes(language) || language === this.language) return;
     this.error = '';
     if (localStorage.getItem('plantpal_token') && this.http) {
       this.saving = true;
