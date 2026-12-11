@@ -128,4 +128,5 @@
     <include file="db/changelog/migrations/048_reminder_preferences.sql"/>
     <include file="db/changelog/migrations/048_units_time_zone.sql"/>
     <include file="db/changelog/migrations/049_local_model_qwen4.sql"/>
+    <include file="db/changelog/migrations/050_arabic_users_to_english.xml"/>
 </databaseChangeLog>
