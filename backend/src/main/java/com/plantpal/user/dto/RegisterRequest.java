@@ -14,7 +14,8 @@ import lombok.Setter;
 public class RegisterRequest {
 
   @jakarta.validation.constraints.Pattern(
-      regexp = com.plantpal.localization.SupportedLanguages.PATTERN)
+      regexp = com.plantpal.localization.SupportedLanguages.PATTERN,
+      message = "language must be one of: en, fr")
   private String language;
 
   @NotBlank

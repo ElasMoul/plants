@@ -18,7 +18,7 @@ public final class SupportedLanguages {
     return code != null && CODES.contains(code);
   }
 
-  /** Returns a supported code, or English for null, blank and unsupported values (e.g. "ar"). */
+  /** Returns a supported code, or English for null, blank and unsupported values (e.g. "de"). */
   public static String normalize(String code) {
     if (code == null) return DEFAULT;
     String lower = code.trim().toLowerCase(Locale.ROOT);

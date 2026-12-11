@@ -17,7 +17,8 @@ import lombok.Setter;
 public class UserPreferencesRequest {
 
   @jakarta.validation.constraints.Pattern(
-      regexp = com.plantpal.localization.SupportedLanguages.PATTERN)
+      regexp = com.plantpal.localization.SupportedLanguages.PATTERN,
+      message = "language must be one of: en, fr")
   private String language;
 
   // Deprecated — superseded by visionModelPreference/reasoningModelPreference below. Nullable:

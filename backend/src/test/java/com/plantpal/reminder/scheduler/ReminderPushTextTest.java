@@ -15,7 +15,7 @@ class ReminderPushTextTest {
 
   @Test
   void everyoneElseGetsEnglish() {
-    for (String language : new String[] {"en", null, "ar"}) {
+    for (String language : new String[] {"en", null, "de"}) {
       assertThat(ReminderPushText.title(language)).isEqualTo("Plant care reminder");
       assertThat(ReminderPushText.body(language, 1))
           .isEqualTo("You have 1 plant to care for today");

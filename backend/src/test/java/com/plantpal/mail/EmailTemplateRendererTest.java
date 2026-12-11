@@ -61,7 +61,7 @@ class EmailTemplateRendererTest {
     @Test
     @DisplayName("falls back to English for languages without a template")
     void fallsBackToEnglish() {
-      RenderedEmail legacy = renderer.render(EmailTemplate.ACCOUNT_RECOVERY, "ar", vars("Sara"));
+      RenderedEmail legacy = renderer.render(EmailTemplate.ACCOUNT_RECOVERY, "de", vars("Sara"));
       RenderedEmail unknown = renderer.render(EmailTemplate.ACCOUNT_RECOVERY, null, vars("Sara"));
 
       assertThat(legacy.textBody()).startsWith("Hi Sara,");
