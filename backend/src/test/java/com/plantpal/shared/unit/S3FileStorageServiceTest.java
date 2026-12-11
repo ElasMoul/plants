@@ -101,8 +101,8 @@ class S3FileStorageServiceTest {
       when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
           .thenThrow(AwsServiceException.builder().message("boom").build());
 
-      assertThatThrownBy(() -> service.savePhoto(photo(new byte[] {1})))
-          .isInstanceOf(PlantPalException.class);
+      MockMultipartFile upload = photo(new byte[] {1});
+      assertThatThrownBy(() -> service.savePhoto(upload)).isInstanceOf(PlantPalException.class);
     }
   }
 
@@ -135,7 +135,7 @@ class S3FileStorageServiceTest {
       ArgumentCaptor<GetObjectRequest> req = ArgumentCaptor.forClass(GetObjectRequest.class);
       verify(s3Client).getObjectAsBytes(req.capture());
       assertThat(req.getValue().key()).isEqualTo("plantpal/abc.jpg");
-      verify(byteValueOps).set(eq("photo:abc"), eq(new byte[] {7}), eq(Duration.ofDays(30)));
+      verify(byteValueOps).set("photo:abc", new byte[] {7}, Duration.ofDays(30));
     }
 
     @Test
@@ -171,7 +171,7 @@ class S3FileStorageServiceTest {
     ArgumentCaptor<PutObjectRequest> req = ArgumentCaptor.forClass(PutObjectRequest.class);
     verify(s3Client).putObject(req.capture(), any(RequestBody.class));
     assertThat(req.getValue().key()).isEqualTo("plantpal/abc.jpg");
-    verify(byteValueOps).set(eq("photo:abc"), eq(new byte[] {4}), eq(Duration.ofDays(30)));
+    verify(byteValueOps).set("photo:abc", new byte[] {4}, Duration.ofDays(30));
   }
 
   @Nested

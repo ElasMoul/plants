@@ -90,11 +90,21 @@ public class StorageConfig implements WebMvcConfigurer {
   static void requireS3Settings(
       String endpoint, String region, String bucket, String accessKey, String secretKey) {
     List<String> missing = new ArrayList<>();
-    if (isBlank(endpoint)) missing.add("S3_ENDPOINT");
-    if (isBlank(region)) missing.add("S3_REGION");
-    if (isBlank(bucket)) missing.add("S3_BUCKET");
-    if (isBlank(accessKey)) missing.add("S3_ACCESS_KEY");
-    if (isBlank(secretKey)) missing.add("S3_SECRET_KEY");
+    if (isBlank(endpoint)) {
+      missing.add("S3_ENDPOINT");
+    }
+    if (isBlank(region)) {
+      missing.add("S3_REGION");
+    }
+    if (isBlank(bucket)) {
+      missing.add("S3_BUCKET");
+    }
+    if (isBlank(accessKey)) {
+      missing.add("S3_ACCESS_KEY");
+    }
+    if (isBlank(secretKey)) {
+      missing.add("S3_SECRET_KEY");
+    }
     if (!missing.isEmpty()) {
       throw new IllegalStateException(
           "app.storage.type=s3 but these settings are not set: " + String.join(", ", missing));

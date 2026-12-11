@@ -1,6 +1,5 @@
 package com.plantpal.shared.config;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -45,6 +44,5 @@ class StorageConfigS3SettingsTest {
   void complete() {
     assertThatCode(() -> StorageConfig.requireS3Settings("e", "r", "b", "a", "s"))
         .doesNotThrowAnyException();
-    assertThat(true).isTrue();
   }
 }

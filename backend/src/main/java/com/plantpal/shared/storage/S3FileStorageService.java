@@ -100,6 +100,7 @@ public class S3FileStorageService implements FileStorageService {
       byteRedisTemplate.opsForValue().set(PHOTO_KEY_PREFIX + uuid, bytes, PHOTO_TTL);
       return bytes;
     } catch (NoSuchKeyException e) {
+      log.debug("Photo not found in S3: {}", filename, e);
       throw new ResourceNotFoundException("Photo not found: " + photoUrl);
     } catch (SdkException e) {
       log.error("Failed to load photo from S3: {}", filename, e);
@@ -129,7 +130,7 @@ public class S3FileStorageService implements FileStorageService {
       s3Client.deleteObject(
           DeleteObjectRequest.builder().bucket(bucket).key(key(filename)).build());
       byteRedisTemplate.delete(PHOTO_KEY_PREFIX + uuidOf(filename));
-      log.debug("Deleted photo from S3: {}", key(filename));
+      log.debug("Deleted photo from S3: {}", filename);
     } catch (SdkException e) {
       log.warn("Failed to delete photo from S3: {}", filename, e);
     }
