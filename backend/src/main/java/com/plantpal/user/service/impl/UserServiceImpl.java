@@ -154,7 +154,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         userRepository
             .findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-    if (request.getLanguage() != null) user.setLanguage(request.getLanguage());
+    if (request.getLanguage() != null) {
+      user.setLanguage(request.getLanguage());
+    }
     if (request.getAiModelPreference() != null) {
       user.setAiModelPreference(request.getAiModelPreference());
     }
@@ -220,6 +222,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
       try {
         user.setTimeZone(java.time.ZoneId.of(request.getTimeZone()).getId());
       } catch (java.time.DateTimeException e) {
+        log.debug("Rejected time zone {}", request.getTimeZone(), e);
         throw new ValidationException("Unknown time zone: " + request.getTimeZone());
       }
     }
