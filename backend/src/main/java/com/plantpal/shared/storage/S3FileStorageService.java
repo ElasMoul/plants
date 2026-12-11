@@ -147,6 +147,18 @@ public class S3FileStorageService implements FileStorageService {
         RequestBody.fromBytes(bytes));
   }
 
+  /**
+   * Bucket key for a stored photo URL: {@code /photos/abc.jpg} maps to {@code plantpal/abc.jpg}.
+   */
+  public static String keyForUrl(String photoUrl) {
+    return key(photoUrl.substring(photoUrl.lastIndexOf('/') + 1));
+  }
+
+  /** Content type used when storing a photo whose key or filename ends in this extension. */
+  public static String contentTypeForFilename(String filename) {
+    return contentTypeOf(filename);
+  }
+
   private static String key(String filename) {
     return PHOTOS_FOLDER + "/" + filename;
   }
