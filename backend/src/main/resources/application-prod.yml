@@ -116,13 +116,20 @@ app:
     secret: ${JWT_SECRET}
     expiration-ms: 86400000            # 24 hours
 
+  # STORAGE_TYPE=s3 + S3_* is the EU durable setup (private bucket, see DEPLOYMENT.md);
   # STORAGE_TYPE=cloudinary + CLOUDINARY_URL (cloudinary://api_key:api_secret@cloud_name)
-  # is the durable production setup — 'local' writes to the container disk; on the VPS the
+  # is the current one — 'local' writes to the container disk; on the VPS the
   # `photos` compose volume keeps it across redeploys, but it is not backed up.
   storage:
     type: ${STORAGE_TYPE:local}
     local-path: ${STORAGE_LOCAL_PATH:/tmp/plantpal/photos}
     cloudinary-url: ${CLOUDINARY_URL:}
+    s3:
+      endpoint: ${S3_ENDPOINT:}
+      region: ${S3_REGION:}
+      bucket: ${S3_BUCKET:}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
 
   web-push:
     public-key: ${VAPID_PUBLIC_KEY}

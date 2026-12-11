@@ -22,7 +22,7 @@ deploy, on its own cadence; the platform observes via `app.health`).
   owned by **Liquibase**. Nightly `pg_dump` at 03:30 to `/opt/plantpal/backups`
   (14 days kept, cron in `/etc/cron.d/plantpal-backup`).
 - **Cache / rate limiting** — Redis (password-protected, AOF persistence).
-- **Photos** — Cloudinary (`STORAGE_TYPE=cloudinary`); `local` also works now
+- **Photos** — Cloudinary (`STORAGE_TYPE=cloudinary`) today, EU S3 bucket (`STORAGE_TYPE=s3`, see step 6) once switched; `local` also works now
   that the `photos` volume survives redeploys.
 - **Async pipeline** — production runs WITHOUT Kafka (owner decision 2026-07-15):
   `app.identification.transport=in-process` in the prod profile.
@@ -108,6 +108,24 @@ All from `/opt/plantpal` as `deploy`:
    **API Environment variable** (`cloudinary://api_key:api_secret@cloud_name`) and set
    `STORAGE_TYPE=cloudinary` + `CLOUDINARY_URL=<that value>` in the VPS `.env`.
    Same `/photos/{uuid}.{ext}` URL contract and Redis cache as local mode.
+6. **Photo storage (EU S3 bucket, alternative to Cloudinary)** — Cloudinary keeps assets in
+   US data centres; an S3-compatible bucket in the EU avoids that transfer.
+   - Create a **private** bucket in OVH Object Storage in an EU region (Paris or
+     Gravelines), with no public ACL or bucket policy, and an S3 user with
+     read/write access to that bucket only.
+   - Set in the VPS `.env`: `S3_ENDPOINT` (e.g. `https://s3.gra.io.cloud.ovh.net`),
+     `S3_REGION` (e.g. `gra`), `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`.
+     Never commit them.
+   - Switch with `STORAGE_TYPE=s3` and redeploy. The backend fails to boot, naming
+     the missing `S3_*` variable, if any is blank; there is no fallback store.
+   - Photos stay private: the browser only loads `/photos/{uuid}.{ext}` from the
+     backend, which reads the object (objects are `plantpal/{uuid}.{ext}`).
+   - **Order matters: copy, then switch.** Existing Cloudinary photos are NOT copied
+     by this change. Run the one-off copy of every `plantpal/<uuid>.<ext>` asset into
+     the bucket under the same key first; otherwise old photo URLs stop resolving once
+     their 30-day Redis cache entry expires.
+   - **Rollback:** set `STORAGE_TYPE=cloudinary` again and redeploy. Photos uploaded
+     while on S3 exist only in the bucket, so copy them back first if you need them.
 
 ## Dev delivery — Planotell dev candidate (D113)
 
