@@ -322,7 +322,8 @@ public class SpeciesServiceImpl implements SpeciesService {
                 u ->
                     switch (u.getReasoningModelPreference()) {
                       case DEEPSEEK_FLASH -> AiModelPreference.DEEPSEEK_FLASH;
-                      case OLLAMA_GEMMA3, OLLAMA_LLAVA -> AiModelPreference.OLLAMA_LLAVA;
+                      case OLLAMA_QWEN4, OLLAMA_GEMMA3, OLLAMA_LLAVA ->
+                          AiModelPreference.OLLAMA_LLAVA;
                       default -> AiModelPreference.DEEPSEEK;
                     })
             .orElse(AiModelPreference.DEEPSEEK);
