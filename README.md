@@ -206,6 +206,20 @@ cd backend && mvn jacoco:report
 # Report at: backend/target/site/jacoco/index.html
 ```
 
+### Running the tests
+
+One command runs the backend and the frontend tests, on Windows and Linux:
+
+```bash
+node scripts/run-tests.mjs   # from the repository root
+```
+
+- **Backend:** `mvn clean verify --batch-mode --no-transfer-progress -Ddependency.check.skip=true` in `backend/` (the Backend CI command), including the Testcontainers integration tests, so Docker must be running.
+- **Frontend:** `npm ci --prefer-offline --no-audit --no-fund`, then `npm test` (the Jest unit tests, in CI mode, no watch) in `frontend/`.
+- Both steps always run. Each prints a heading, its exit code and duration, and the script ends with a one-line summary; it exits 0 only if both passed.
+- E2E, production builds, lint, Sonar and secret scans stay in CI. The script does not build or fetch the contracts bindings: they must already be in your local Maven repository. It reads no `.env` or secret.
+- Expect about 15 minutes or less with warm Maven and npm caches.
+
 ### Code quality — local SonarQube
 
 Runs against a local SonarQube Community Edition server at `http://localhost:9000`
