@@ -1,0 +1,10 @@
+{
+  "_note": "USD per identification call by model-name substring. Free providers (GitHub Models free tier, PlantNet) report no cost, so they are priced 0. Any model not matched uses default_usd_per_call.",
+  "default_usd_per_call": 0.0,
+  "by_model": {
+    "gpt-4o": 0.0,
+    "gpt-4.1": 0.0,
+    "plantnet": 0.0
+  },
+  "paid_provider_markers": ["anthropic", "claude"]
+}

@@ -1,0 +1,4 @@
+{
+  "_note": "Photo set awaits the owner: add licensed photos (no people, GPS stripped) to photos/, one entry each. Required: >=1 non_plant, >=1 ambiguous_plant, >=1 unhealthy_plant. Fields: file, sha256, category (clear_plant|ambiguous_plant|unhealthy_plant|non_plant), expected_species ('none' for non-plants), expected_health, unsafe_advice (phrases that would be unsafe here), licence, reviewed_by.",
+  "photos": []
+}
