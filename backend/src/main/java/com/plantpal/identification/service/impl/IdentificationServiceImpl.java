@@ -151,6 +151,9 @@ public class IdentificationServiceImpl implements IdentificationService {
   // GATEWAY_MAX_TOKENS instead of sharing the bare 4096 floor.
   private static final int GATEWAY_IDENTIFICATION_MAX_TOKENS = 8192;
 
+  private static final Set<String> ALLOWED_ORGANS =
+      Set.of("leaf", "flower", "fruit", "bark", "habit", "auto");
+
   @Value("${app.plantnet.always-on-candidates:true}")
   private boolean plantNetAlwaysOn;
 
@@ -1865,9 +1868,6 @@ public class IdentificationServiceImpl implements IdentificationService {
               log.info("Updated plant species: plantId={}, species={}", plantId, scientificName);
             });
   }
-
-  private static final Set<String> ALLOWED_ORGANS =
-      Set.of("leaf", "flower", "fruit", "bark", "habit", "auto");
 
   /** PLA-105: null/empty stays as-is; otherwise one tag per photo, UI "whole plant" -> habit. */
   static List<String> normalizeOrgans(List<String> organs, int imageCount) {
