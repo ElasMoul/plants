@@ -74,13 +74,14 @@ class ReminderDigestTemplateTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"en", "fr"})
-  @DisplayName("the French and English subjects differ and an Arabic account falls back to English")
+  @DisplayName(
+      "the French and English subjects differ and an unsupported-language account falls back to English")
   void languages(String lang) {
     String en = renderer.render(EmailTemplate.REMINDER_DIGEST, "en", vars()).subject();
     String other = renderer.render(EmailTemplate.REMINDER_DIGEST, lang, vars()).subject();
-    String arabic = renderer.render(EmailTemplate.REMINDER_DIGEST, "ar", vars()).subject();
+    String unsupported = renderer.render(EmailTemplate.REMINDER_DIGEST, "de", vars()).subject();
 
-    assertThat(arabic).isEqualTo(en);
+    assertThat(unsupported).isEqualTo(en);
     if (lang.equals("fr")) {
       assertThat(other).isNotEqualTo(en);
     }

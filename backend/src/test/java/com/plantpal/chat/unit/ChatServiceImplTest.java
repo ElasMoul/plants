@@ -89,7 +89,7 @@ class ChatServiceImplTest {
     when(gardenContextService.buildGardenContext(USER_ID)).thenReturn(EMPTY_GARDEN);
     when(anthropicClient.chat(any(), any())).thenReturn("Hello");
     var french = request("Help with my garden");
-    french.setLanguage("ar");
+    french.setLanguage("de");
     assertThat(chatService.chat(french, USER_ID).getReply()).isEqualTo("Hello");
     verify(anthropicClient)
         .chat(org.mockito.ArgumentMatchers.contains("Respond in English"), any());

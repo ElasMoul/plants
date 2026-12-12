@@ -15,8 +15,8 @@ import org.springframework.web.util.HtmlUtils;
 
 /**
  * Renders the EN/FR templates under {@code classpath:mail/}. Accounts can also be set to a language
- * with no template (e.g. a legacy "ar" value); those fall back to English rather than failing a
- * send.
+ * with no template (e.g. a legacy unsupported value); those fall back to English rather than
+ * failing a send.
  */
 @Component
 public class EmailTemplateRenderer {

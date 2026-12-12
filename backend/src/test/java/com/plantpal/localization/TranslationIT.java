@@ -145,7 +145,7 @@ class TranslationIT extends AbstractIntegrationTest {
         .thenAnswer(
             invocation -> {
               List<String> texts = invocation.getArgument(0);
-              return texts.stream().collect(Collectors.toMap(text -> text, text -> "عربي " + text));
+              return texts.stream().collect(Collectors.toMap(text -> text, text -> "FR " + text));
             });
     Long generatedId =
         jdbc.queryForObject(
@@ -228,7 +228,7 @@ class TranslationIT extends AbstractIntegrationTest {
         .thenAnswer(
             invocation -> {
               List<String> texts = invocation.getArgument(0);
-              return texts.stream().collect(Collectors.toMap(text -> text, text -> "عربي " + text));
+              return texts.stream().collect(Collectors.toMap(text -> text, text -> "FR " + text));
             });
     Long oldId =
         jdbc.queryForObject(
@@ -292,7 +292,7 @@ class TranslationIT extends AbstractIntegrationTest {
     owner.setLanguage("fr");
     owner = users.saveAndFlush(owner);
     when(client.translate(anyList(), anyLong(), eq("fr")))
-        .thenReturn(Map.of("Section care.", "رعاية النبات"));
+        .thenReturn(Map.of("Section care.", "Soins de la plante"));
     sections.translate("scan", id, "health", owner.getId());
     sectionReady(id, "fr");
     assertThat(sections.get("scan", id, "health", owner.getId()).variants()).hasSize(2);

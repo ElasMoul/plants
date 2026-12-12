@@ -16,7 +16,7 @@ class SupportedLanguagesTest {
   void normalizesMissingAndUnsupportedValuesToEnglish() {
     assertThat(SupportedLanguages.normalize(null)).isEqualTo("en");
     assertThat(SupportedLanguages.normalize(" ")).isEqualTo("en");
-    assertThat(SupportedLanguages.normalize("ar")).isEqualTo("en");
+    assertThat(SupportedLanguages.normalize("de")).isEqualTo("en");
     assertThat(SupportedLanguages.normalize("fr")).isEqualTo("fr");
     assertThat(SupportedLanguages.normalize("FR")).isEqualTo("fr");
   }
@@ -24,7 +24,7 @@ class SupportedLanguagesTest {
   @Test
   void displayNameFollowsTheNormalizedLanguage() {
     assertThat(SupportedLanguages.displayName("fr")).isEqualTo("French");
-    assertThat(SupportedLanguages.displayName("ar")).isEqualTo("English");
+    assertThat(SupportedLanguages.displayName("de")).isEqualTo("English");
     assertThat(SupportedLanguages.displayName(null)).isEqualTo("English");
   }
 }
