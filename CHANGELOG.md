@@ -6,6 +6,9 @@
 
 ## [Unreleased] (opened 2026-07-04)
 
+### Added
+- Uncertain identification result (PLA-103): when the top PlantNet score is below `app.identification.uncertain-below` (env `IDENTIFICATION_UNCERTAIN_BELOW`, default 0.5, **provisional until the PLA-71 evaluation run**), `SpeciesMatchDto` carries `uncertain: true` and the species step says so, lists the top three candidates with confidence, shows photo guidance and a Scan again button. At or above the threshold nothing changes. en/fr/ar strings; baseline in `docs/identification-uncertain-baseline.md`. Dev profile only: `UncertainReviewSeeder` creates `pla103-uncertain@plantpal.test` (password `pla103-password-1`) with one uncertain and one confident scan.
+
 ### Changed
 - Admin email: the administrator address is now `admin@planotell.com`. Migration 050 renames the existing ADMIN account (only when the new address is free; idempotent); the previous address no longer signs in because no account holds it. Set `APP_ADMIN_BOOTSTRAP_EMAIL` to the new address in each real environment.
 - Local model: the Ollama text model is now Qwen 4 (`hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`), replacing `gemma3:4b` as the `OLLAMA_MODEL` default and as the gateway `modelHint`. The reasoning preference `OLLAMA_GEMMA3` is renamed to `OLLAMA_QWEN4` (migration 049 moves stored values and the admin model setting). Qwen 4 has no vision, so there is no local vision model: the local vision option is no longer offered, it is reported unavailable, and a scan by a user who still has it stored fails with a message asking them to choose another vision model.

@@ -162,6 +162,10 @@ public class IdentificationServiceImpl implements IdentificationService {
   @Value("${app.plantnet.auto-confirm-score:0.90}")
   private double autoConfirmScore;
 
+  // Provisional until the PLA-71 evaluation run.
+  @Value("${app.identification.uncertain-below:0.5}")
+  private double uncertainBelow;
+
   // T-DEPLOY.3: wires the previously-dead app.rate-limit.ai-calls-per-hour config key. Semantics
   // match exactly — this gates submitIdentification()'s per-user AI identification calls/hour,
   // which is what that key has always described (see application.yml).
@@ -1212,6 +1216,7 @@ public class IdentificationServiceImpl implements IdentificationService {
         .bestMatch(identification.getPlantnetBestMatch())
         .switchToProject(identification.getPlantnetSwitchToProject())
         .autoConfirmable(autoConfirmable)
+        .uncertain(top.getScore() < uncertainBelow)
         .plantNetVersion(identification.getPlantnetVersion())
         .build();
   }

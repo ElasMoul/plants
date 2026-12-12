@@ -630,6 +630,35 @@ class IdentificationServiceImplTest {
     }
 
     @Test
+    @DisplayName("species match: uncertain only when the top score is below the threshold")
+    void uncertainThreshold() {
+      org.springframework.test.util.ReflectionTestUtils.setField(
+          identificationService, "uncertainBelow", 0.5);
+      assertThat(uncertainFor("[{\"score\":0.49,\"scientificName\":\"A a\"}]")).isTrue();
+      assertThat(uncertainFor("[{\"score\":0.5,\"scientificName\":\"A a\"}]")).isFalse();
+      assertThat(uncertainFor("[{\"score\":0.9,\"scientificName\":\"A a\"}]")).isFalse();
+
+      // The configured value drives the flag.
+      org.springframework.test.util.ReflectionTestUtils.setField(
+          identificationService, "uncertainBelow", 0.95);
+      assertThat(uncertainFor("[{\"score\":0.9,\"scientificName\":\"A a\"}]")).isTrue();
+    }
+
+    @Test
+    @DisplayName("species match without candidates is never flagged uncertain")
+    void noCandidatesNotUncertain() {
+      when(identificationRepository.findById(SCAN_ID))
+          .thenReturn(Optional.of(scanWithCandidates(null)));
+      assertThat(identificationService.getSpeciesMatch(SCAN_ID, USER_ID).isUncertain()).isFalse();
+    }
+
+    private boolean uncertainFor(String candidatesJson) {
+      when(identificationRepository.findById(SCAN_ID))
+          .thenReturn(Optional.of(scanWithCandidates(candidatesJson)));
+      return identificationService.getSpeciesMatch(SCAN_ID, USER_ID).isUncertain();
+    }
+
+    @Test
     @DisplayName("malformed stored candidates fall back to the plain scientific-name match")
     void malformedCandidatesFallBack() {
       when(identificationRepository.findById(SCAN_ID))

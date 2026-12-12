@@ -1,4 +1,11 @@
 export const AR: Readonly<Record<string, string>> = {
+  "We're not sure about this one": "لسنا متأكدين من هذه النتيجة",
+  "Here are the most likely species. A clearer photo will help.": "هذه هي الأنواع الأكثر احتمالاً. ستساعد صورة أوضح.",
+  "For a better photo:": "لصورة أفضل:",
+  "Take a close-up of a leaf, flower or fruit": "التقط صورة قريبة لورقة أو زهرة أو ثمرة",
+  "Include a photo of the whole plant": "أضف صورة للنبتة كاملة",
+  "Shoot in good, even light": "صوّر في إضاءة جيدة ومتجانسة",
+  "Scan again": "أعد المسح",
   "Manage groups": "إدارة المجموعات",
   "New group name": "اسم المجموعة الجديدة",
   "Add group": "إضافة مجموعة",

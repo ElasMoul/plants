@@ -1,4 +1,11 @@
 export const FR: Readonly<Record<string, string>> = {
+  "We're not sure about this one": "Nous ne sommes pas sûrs de celle-ci",
+  "Here are the most likely species. A clearer photo will help.": "Voici les espèces les plus probables. Une photo plus nette aidera.",
+  "For a better photo:": "Pour une meilleure photo :",
+  "Take a close-up of a leaf, flower or fruit": "Prenez un gros plan d’une feuille, d’une fleur ou d’un fruit",
+  "Include a photo of the whole plant": "Ajoutez une photo de la plante entière",
+  "Shoot in good, even light": "Photographiez avec une bonne lumière uniforme",
+  "Scan again": "Refaire une analyse",
   "Queued scans": "Analyses en attente",
   "Saved on this device, waiting for connection": "Enregistré sur cet appareil, en attente de connexion",
   "Uploading…": "Envoi en cours…",
