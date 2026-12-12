@@ -8,6 +8,7 @@
 
 ### Added
 - Photo storage: `app.storage.type=s3` stores photos in a private S3-compatible EU bucket (OVH Object Storage) behind the unchanged `/photos/{uuid}.{ext}` URLs (PLA-135). Needs `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`; default storage type unchanged. Existing Cloudinary photos must be copied before the production switch (see DEPLOYMENT.md)
+- Photo migration: one-off `CloudinaryToS3MigrationRunner` (`app.storage.migrate-cloudinary-to-s3=true`) copies every photo referenced by `identifications`/`plants` from Cloudinary to the S3 bucket under `plantpal/{filename}`. Dry run by default, `--apply` copies, existing objects are skipped (safe to re-run), logs found/copied/skipped/failed, exits 1 on failures (PLA-136)
 
 ### Changed
 - Local model: the Ollama text model is now Qwen 4 (`hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`), replacing `gemma3:4b` as the `OLLAMA_MODEL` default and as the gateway `modelHint`. The reasoning preference `OLLAMA_GEMMA3` is renamed to `OLLAMA_QWEN4` (migration 049 moves stored values and the admin model setting). Qwen 4 has no vision, so there is no local vision model: the local vision option is no longer offered, it is reported unavailable, and a scan by a user who still has it stored fails with a message asking them to choose another vision model.
