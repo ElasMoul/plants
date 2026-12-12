@@ -489,7 +489,8 @@ public class TreatmentServiceImpl implements TreatmentService {
           .getResult();
     }
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 -> ollamaClient.generateCureAdvice(species, diseaseName);
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 ->
+          ollamaClient.generateCureAdvice(species, diseaseName);
       case DEEPSEEK_FLASH -> deepSeekDirect.generateCureAdvice(species, diseaseName);
       case ANTHROPIC_CLAUDE -> anthropicClient.generateCureAdvice(species, diseaseName);
       case GITHUB_O4_MINI -> deepSeekClient.generateCureAdviceViaO4Mini(species, diseaseName);
@@ -513,7 +514,7 @@ public class TreatmentServiceImpl implements TreatmentService {
           .getResult();
     }
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 ->
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 ->
           ollamaClient.generateDiseaseDescription(species, diseaseName);
       case DEEPSEEK_FLASH -> deepSeekDirect.generateDiseaseDescription(species, diseaseName);
       case ANTHROPIC_CLAUDE -> anthropicClient.generateDiseaseDescription(species, diseaseName);
@@ -538,7 +539,7 @@ public class TreatmentServiceImpl implements TreatmentService {
   /** Configured model string per reasoning preference, for the gateway's {@code modelHint}. */
   private String modelHintForReasoning(ReasoningModelPreference preference) {
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 -> ollamaClient.getModel();
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 -> ollamaClient.getModel();
       case DEEPSEEK_FLASH -> deepSeekDirect.getModel();
       case ANTHROPIC_CLAUDE -> anthropicClient.getDefaultModel();
       case GITHUB_O4_MINI -> deepSeekClient.getO4MiniModel();

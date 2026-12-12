@@ -1561,7 +1561,8 @@ public class IdentificationServiceImpl implements IdentificationService {
       return gatewayClient.request(request).getResult();
     }
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 -> ollamaClient.generateCureAdvice(species, regionLabel);
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 ->
+          ollamaClient.generateCureAdvice(species, regionLabel);
       case DEEPSEEK_FLASH -> deepSeekDirect.generateCureAdvice(species, regionLabel);
       case ANTHROPIC_CLAUDE -> anthropicClient.generateCureAdvice(species, regionLabel);
       case GITHUB_O4_MINI -> deepSeekClient.generateCureAdviceViaO4Mini(species, regionLabel);
@@ -1573,7 +1574,7 @@ public class IdentificationServiceImpl implements IdentificationService {
   /** Configured model string per reasoning preference, for the gateway's {@code modelHint}. */
   private String modelHintForReasoning(ReasoningModelPreference preference) {
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 -> ollamaClient.getModel();
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 -> ollamaClient.getModel();
       case DEEPSEEK_FLASH -> deepSeekDirect.getModel();
       case ANTHROPIC_CLAUDE -> anthropicClient.getDefaultModel();
       case GITHUB_O4_MINI -> deepSeekClient.getO4MiniModel();
@@ -1591,7 +1592,7 @@ public class IdentificationServiceImpl implements IdentificationService {
   private static AiModelPreference toLegacyReasoningPreference(
       ReasoningModelPreference preference) {
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 -> AiModelPreference.OLLAMA_LLAVA;
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 -> AiModelPreference.OLLAMA_LLAVA;
       case DEEPSEEK_FLASH -> AiModelPreference.DEEPSEEK_FLASH;
       case DEEPSEEK_R1, GITHUB_O4_MINI, GITHUB_GPT41_MINI, ANTHROPIC_CLAUDE ->
           AiModelPreference.DEEPSEEK;
@@ -1656,9 +1657,8 @@ public class IdentificationServiceImpl implements IdentificationService {
             plantNetToRawResult(pnr), VisionModelPreference.PLANTNET.name(), pnr);
       }
       case OLLAMA_LLAVA, OLLAMA_GEMMA3 ->
-          new IdentificationOutcome(
-              ollamaClient.identifyPlant(imageBytes, mediaType, userContext),
-              VisionModelPreference.OLLAMA_GEMMA3.name());
+          throw new PlantPalException(
+              "There is no local vision model. Choose another vision model in Settings.", 503);
       case GITHUB_GPT4O -> {
         // Gap G1 follow-up: gpt-4o identification now routes through the gateway (media support
         // shipped in OpenAiAdapter) — the direct GitHubModelsClient call retires from this hot
