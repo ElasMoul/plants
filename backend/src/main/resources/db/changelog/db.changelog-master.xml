@@ -127,4 +127,5 @@
     <include file="db/changelog/migrations/047_email_outbox.sql"/>
     <include file="db/changelog/migrations/048_reminder_preferences.sql"/>
     <include file="db/changelog/migrations/049_local_model_qwen4.sql"/>
+    <include file="db/changelog/migrations/050_admin_email_planotell.sql"/>
 </databaseChangeLog>

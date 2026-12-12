@@ -7,6 +7,7 @@
 ## [Unreleased] (opened 2026-07-04)
 
 ### Changed
+- Admin email: the administrator address is now `admin@planotell.com`. Migration 050 renames the existing ADMIN account (only when the new address is free; idempotent); the previous address no longer signs in because no account holds it. Set `APP_ADMIN_BOOTSTRAP_EMAIL` to the new address in each real environment.
 - Local model: the Ollama text model is now Qwen 4 (`hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`), replacing `gemma3:4b` as the `OLLAMA_MODEL` default and as the gateway `modelHint`. The reasoning preference `OLLAMA_GEMMA3` is renamed to `OLLAMA_QWEN4` (migration 049 moves stored values and the admin model setting). Qwen 4 has no vision, so there is no local vision model: the local vision option is no longer offered, it is reported unavailable, and a scan by a user who still has it stored fails with a message asking them to choose another vision model.
 
 ### Fixed
@@ -241,6 +242,7 @@
   stays disabled (owner re-enables after review) — only the build steps changed.
 
 ### Changed
+- Admin email: the administrator address is now `admin@planotell.com`. Migration 050 renames the existing ADMIN account (only when the new address is free; idempotent); the previous address no longer signs in because no account holds it. Set `APP_ADMIN_BOOTSTRAP_EMAIL` to the new address in each real environment.
 - Re-pinned `contracts` `v0.7.0` → `v0.17.0` (2026-07-30). Of the intervening
   releases only **v0.12.0** is breaking, and it only pattern-constrains
   `hexagon.descriptor.json`'s `contracts.used` items — PlantPal's `HEXAGON.md`
@@ -297,6 +299,7 @@
   in `DEPLOYMENT.md`.
 
 ### Changed
+- Admin email: the administrator address is now `admin@planotell.com`. Migration 050 renames the existing ADMIN account (only when the new address is free; idempotent); the previous address no longer signs in because no account holds it. Set `APP_ADMIN_BOOTSTRAP_EMAIL` to the new address in each real environment.
 - Contracts re-pinned `0.5.0` → `0.5.1` (`backend/pom.xml`, `HEXAGON.md`) —
   picks up the v0.5.1 `runId` int32→int64 overflow correctness fix.
 - `HEXAGON.md`/`DEPLOYMENT.md` pin prose now points at `backend/pom.xml` as
