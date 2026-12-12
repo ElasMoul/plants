@@ -2173,7 +2173,7 @@ class IdentificationServiceImplTest {
       when(identificationRepository.findById(1L)).thenReturn(Optional.of(pendingEntity));
 
       IdentificationRequestedEvent event =
-          submitAndCaptureEvent(images, List.of("leaf", "flower"), null, USER_ID);
+          submitAndCaptureEvent(images, List.of("leaf"), null, USER_ID);
       identificationService.processIdentification(event);
 
       ArgumentCaptor<io.platform.contracts.aigateway.AiRequest> captor =
@@ -2181,7 +2181,7 @@ class IdentificationServiceImplTest {
       verify(gatewayClient).request(captor.capture());
       io.platform.contracts.aigateway.AiRequest sent = captor.getValue();
       assertThat(sent.getContext())
-          .containsEntry("organs", List.of("leaf", "flower"))
+          .containsEntry("organs", List.of("leaf"))
           .containsEntry("project", "k-world-flora")
           .containsEntry("lang", "fr");
     }
@@ -3306,6 +3306,153 @@ class IdentificationServiceImplTest {
               () -> identificationService.setVerdict(IDENTIFICATION_ID, verdictRequest, USER_ID))
           .isInstanceOf(ResourceNotFoundException.class);
       assertThat(ident.getVerdict()).isNull();
+    }
+  }
+
+  @Nested
+  @DisplayName("PLA-105 multi-photo identification")
+  class MultiPhoto {
+
+    private final com.plantpal.identification.dto.plantnet.PlantNetResponse plantNetOk =
+        new com.plantpal.identification.dto.plantnet.PlantNetResponse(
+            List.of(
+                new com.plantpal.identification.dto.plantnet.PlantNetResult(
+                    0.9, null, null, null, null, null)),
+            null,
+            null,
+            null,
+            null,
+            10);
+
+    private List<MultipartFile> photos(int n) {
+      List<MultipartFile> list = new java.util.ArrayList<>();
+      for (int i = 0; i < n; i++) {
+        list.add(validImage());
+      }
+      return list;
+    }
+
+    private void plantNetUser() {
+      when(userRepository.findById(USER_ID))
+          .thenReturn(
+              Optional.of(
+                  com.plantpal.user.entity.User.builder()
+                      .id(USER_ID)
+                      .visionModelPreference(
+                          com.plantpal.user.entity.VisionModelPreference.PLANTNET)
+                      .build()));
+    }
+
+    private Identification scan() {
+      return Identification.builder()
+          .id(1L)
+          .userId(USER_ID)
+          .status(IdentificationStatus.PENDING)
+          .identificationStatus(IdentificationStageStatus.PENDING)
+          .annotationStatus(IdentificationStageStatus.PENDING)
+          .candidateStatus(IdentificationStageStatus.PENDING)
+          .build();
+    }
+
+    private void stubStorageAndRepo() {
+      when(fileStorageService.savePhoto(any())).thenReturn("/p/1.jpg", "/p/2.jpg", "/p/3.jpg");
+      when(fileStorageService.loadPhotoBytes(any())).thenReturn(new byte[] {1, 2, 3});
+      Identification scan = scan();
+      when(identificationRepository.save(any())).thenReturn(scan);
+      when(identificationRepository.findById(1L)).thenReturn(Optional.of(scan));
+    }
+
+    @Test
+    @DisplayName("three tagged photos go to PlantNet in one call, whole plant sent as habit")
+    @SuppressWarnings("unchecked")
+    void sendsAllPhotosInOneCall() throws Exception {
+      plantNetUser();
+      stubStorageAndRepo();
+      when(plantNetClient.identify(any(), any(), any(), any())).thenReturn(plantNetOk);
+
+      IdentificationRequestedEvent event =
+          submitAndCaptureEvent(photos(3), List.of("Leaf", "flower", "Whole plant"), null, USER_ID);
+      assertThat(event.getOrgans()).containsExactly("leaf", "flower", "habit");
+      assertThat(event.getExtraPhotoUrls()).containsExactly("/p/2.jpg", "/p/3.jpg");
+
+      identificationService.processIdentification(event);
+
+      ArgumentCaptor<List<MultipartFile>> files = ArgumentCaptor.forClass(List.class);
+      ArgumentCaptor<List<String>> organs = ArgumentCaptor.forClass(List.class);
+      verify(plantNetClient, times(1)).identify(files.capture(), organs.capture(), any(), any());
+      assertThat(files.getValue()).hasSize(3);
+      assertThat(organs.getValue()).containsExactly("leaf", "flower", "habit");
+    }
+
+    @Test
+    @DisplayName("a single photo sends one file and auto, with no extra photos")
+    @SuppressWarnings("unchecked")
+    void singlePhotoUnchanged() throws Exception {
+      plantNetUser();
+      stubStorageAndRepo();
+      when(plantNetClient.identify(any(), any(), any(), any())).thenReturn(plantNetOk);
+
+      IdentificationRequestedEvent event = submitAndCaptureEvent(photos(1), null, null, USER_ID);
+      assertThat(event.getExtraPhotoUrls()).isEmpty();
+      identificationService.processIdentification(event);
+
+      ArgumentCaptor<List<MultipartFile>> files = ArgumentCaptor.forClass(List.class);
+      ArgumentCaptor<List<String>> organs = ArgumentCaptor.forClass(List.class);
+      verify(plantNetClient).identify(files.capture(), organs.capture(), any(), any());
+      assertThat(files.getValue()).hasSize(1);
+      assertThat(organs.getValue()).containsExactly("auto");
+    }
+
+    @Test
+    @DisplayName("with the flag off only the first photo and tag are used")
+    @SuppressWarnings("unchecked")
+    void flagOffUsesFirstPhotoOnly() throws Exception {
+      org.springframework.test.util.ReflectionTestUtils.setField(
+          identificationService, "multiPhotoEnabled", false);
+      plantNetUser();
+      stubStorageAndRepo();
+      when(plantNetClient.identify(any(), any(), any(), any())).thenReturn(plantNetOk);
+
+      IdentificationRequestedEvent event =
+          submitAndCaptureEvent(photos(3), List.of("leaf", "flower", "bark"), null, USER_ID);
+      assertThat(event.getExtraPhotoUrls()).isEmpty();
+      identificationService.processIdentification(event);
+
+      ArgumentCaptor<List<MultipartFile>> files = ArgumentCaptor.forClass(List.class);
+      ArgumentCaptor<List<String>> organs = ArgumentCaptor.forClass(List.class);
+      verify(plantNetClient).identify(files.capture(), organs.capture(), any(), any());
+      assertThat(files.getValue()).hasSize(1);
+      assertThat(organs.getValue()).containsExactly("leaf");
+    }
+
+    @Test
+    @DisplayName("a mismatched organs count is rejected")
+    void rejectsMismatchedOrgans() {
+      assertThatThrownBy(
+              () ->
+                  identificationService.submitIdentification(
+                      photos(3), null, null, USER_ID, List.of("leaf", "flower"), null))
+          .isInstanceOf(com.plantpal.shared.exception.ValidationException.class);
+    }
+
+    @Test
+    @DisplayName("an unknown organ tag is rejected")
+    void rejectsUnknownOrgan() {
+      assertThatThrownBy(
+              () ->
+                  identificationService.submitIdentification(
+                      photos(2), null, null, USER_ID, List.of("leaf", "root"), null))
+          .isInstanceOf(com.plantpal.shared.exception.ValidationException.class);
+    }
+
+    @Test
+    @DisplayName("more than five photos are rejected")
+    void rejectsTooManyPhotos() {
+      assertThatThrownBy(
+              () ->
+                  identificationService.submitIdentification(
+                      photos(6), null, null, USER_ID, null, null))
+          .isInstanceOf(com.plantpal.shared.exception.ValidationException.class);
     }
   }
 }
