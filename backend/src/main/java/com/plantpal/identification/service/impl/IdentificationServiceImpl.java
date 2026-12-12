@@ -93,6 +93,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
@@ -150,8 +151,14 @@ public class IdentificationServiceImpl implements IdentificationService {
   // GATEWAY_MAX_TOKENS instead of sharing the bare 4096 floor.
   private static final int GATEWAY_IDENTIFICATION_MAX_TOKENS = 8192;
 
+  private static final Set<String> ALLOWED_ORGANS =
+      Set.of("leaf", "flower", "fruit", "bark", "habit", "auto");
+
   @Value("${app.plantnet.always-on-candidates:true}")
   private boolean plantNetAlwaysOn;
+
+  @Value("${app.identification.multi-photo-enabled:true}")
+  private boolean multiPhotoEnabled = true;
 
   @Value("${app.plantnet.project:all}")
   private String plantNetDefaultProject;
@@ -302,6 +309,12 @@ public class IdentificationServiceImpl implements IdentificationService {
       String userContext) {
 
     validateImages(images);
+    List<String> normalizedOrgans = normalizeOrgans(organs, images.size());
+    if (!multiPhotoEnabled && images.size() > 1) {
+      log.info("Multi-photo disabled: using only the first of {} photos", images.size());
+      images = images.subList(0, 1);
+      normalizedOrgans = normalizedOrgans == null ? null : normalizedOrgans.subList(0, 1);
+    }
 
     // EXIF is read from the original bytes before storage; the first image is the scan photo.
     Instant dateTaken = readDateTaken(images.get(0));
@@ -360,7 +373,8 @@ public class IdentificationServiceImpl implements IdentificationService {
             .userId(userId)
             .photoUrl(identification.getPhotoUrl())
             .aiModelPreference(preference.name())
-            .organs(organs)
+            .organs(normalizedOrgans)
+            .extraPhotoUrls(photoUrls.subList(1, photoUrls.size()))
             .requestedAt(Instant.now())
             .userContext(trimmedContext)
             .build();
@@ -407,7 +421,12 @@ public class IdentificationServiceImpl implements IdentificationService {
       // Fire identification and disease cross-check in parallel. Annotation is deferred until
       // after we know healthStatus — D10.1 (conservative): skip annotation entirely when the
       // plant is HEALTHY or UNKNOWN, halving annotation API calls for healthy scans.
-      final List<String> organsForParallelCall = event.getOrgans();
+      // PLA-105: organs is aligned with all photos; every non-PlantNet-multi path is single-photo
+      // and must see only the first photo's tag.
+      final List<String> allOrgans = event.getOrgans();
+      final List<String> organsForParallelCall =
+          (allOrgans == null || allOrgans.isEmpty()) ? allOrgans : allOrgans.subList(0, 1);
+      final List<byte[]> extraImages = loadExtraImages(event);
       final String userContext = event.getUserContext();
       CompletableFuture<IdentificationOutcome> identificationFuture =
           CompletableFuture.supplyAsync(
@@ -416,7 +435,8 @@ public class IdentificationServiceImpl implements IdentificationService {
                       preference,
                       imageBytes,
                       mediaType,
-                      event.getOrgans(),
+                      allOrgans,
+                      extraImages,
                       userPlantNetProject,
                       userPlantNetLang,
                       userContext,
@@ -550,13 +570,20 @@ public class IdentificationServiceImpl implements IdentificationService {
         final long savedId = identification.getId();
         final byte[] finalImageBytes = imageBytes;
         final String finalMediaType = mediaType;
-        final List<String> finalOrgans = organsForParallelCall;
+        final List<String> finalOrgans = allOrgans;
+        final List<byte[]> finalExtra = extraImages;
         final String finalProject = userPlantNetProject;
         final String finalLang = userPlantNetLang;
         CompletableFuture.runAsync(
             () ->
                 enrichWithPlantNetCandidates(
-                    savedId, finalImageBytes, finalMediaType, finalOrgans, finalProject, finalLang),
+                    savedId,
+                    finalImageBytes,
+                    finalMediaType,
+                    finalExtra,
+                    finalOrgans,
+                    finalProject,
+                    finalLang),
             aiTaskExecutor);
       }
 
@@ -740,14 +767,15 @@ public class IdentificationServiceImpl implements IdentificationService {
       Long identificationId,
       byte[] imageBytes,
       String mediaType,
+      List<byte[]> extraImages,
       List<String> organs,
       String project,
       String lang) {
     try {
       PlantNetResponse response =
           plantNetClient.identify(
-              List.of(new ByteArrayMultipartFile(imageBytes, mediaType)),
-              organs != null ? organs : List.of("auto"),
+              plantNetFiles(imageBytes, mediaType, extraImages),
+              organsForFiles(organs, 1 + extraImages.size()),
               project,
               lang);
       identificationRepository
@@ -1137,7 +1165,8 @@ public class IdentificationServiceImpl implements IdentificationService {
             String mediaType = resolveMediaType(photoUrl);
             byte[] imageBytes =
                 ImageUtil.resizeAndConvertToJpeg(rawBytes, SOURCE_IMAGE_MAX_SIDE_PX);
-            enrichWithPlantNetCandidates(savedId, imageBytes, mediaType, null, project, lang);
+            enrichWithPlantNetCandidates(
+                savedId, imageBytes, mediaType, List.of(), null, project, lang);
           } catch (Exception e) {
             log.warn(
                 "PlantNet candidate retry load failed: identificationId={}, error={}",
@@ -1633,6 +1662,7 @@ public class IdentificationServiceImpl implements IdentificationService {
       byte[] imageBytes,
       String mediaType,
       List<String> organs,
+      List<byte[]> extraImages,
       String plantNetProject,
       String plantNetLang,
       String userContext,
@@ -1645,7 +1675,9 @@ public class IdentificationServiceImpl implements IdentificationService {
         if (gatewayProperties.enabled()) {
           AiRequest request =
               identificationGatewayRequest(imageBytes, mediaType, "plantnet", userId, userContext)
-                  .putContextItem("organs", organs != null ? organs : List.of("auto"))
+                  .putContextItem(
+                      "organs",
+                      organs != null && !organs.isEmpty() ? organs.subList(0, 1) : List.of("auto"))
                   .putContextItem("project", plantNetProject)
                   .putContextItem("lang", plantNetLang);
           PlantNetResponse pnr = parsePlantNetResponse(gatewayClient.request(request).getResult());
@@ -1654,8 +1686,8 @@ public class IdentificationServiceImpl implements IdentificationService {
         }
         PlantNetResponse pnr =
             plantNetClient.identify(
-                List.of(new ByteArrayMultipartFile(imageBytes, mediaType)),
-                organs != null ? organs : List.of("auto"),
+                plantNetFiles(imageBytes, mediaType, extraImages),
+                organsForFiles(organs, 1 + extraImages.size()),
                 plantNetProject,
                 plantNetLang);
         yield new IdentificationOutcome(
@@ -1835,6 +1867,61 @@ public class IdentificationServiceImpl implements IdentificationService {
               plantRepository.save(plant);
               log.info("Updated plant species: plantId={}, species={}", plantId, scientificName);
             });
+  }
+
+  /** PLA-105: null/empty stays as-is; otherwise one tag per photo, UI "whole plant" -> habit. */
+  static List<String> normalizeOrgans(List<String> organs, int imageCount) {
+    if (organs == null || organs.isEmpty()) {
+      return organs;
+    }
+    if (organs.size() != imageCount) {
+      throw new ValidationException("Provide one organ tag per image or none");
+    }
+    List<String> result = new ArrayList<>();
+    for (String raw : organs) {
+      String o = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
+      if (o.equals("whole plant") || o.equals("whole_plant") || o.equals("whole")) {
+        o = "habit";
+      }
+      if (!ALLOWED_ORGANS.contains(o)) {
+        throw new ValidationException("Unknown organ tag: " + raw);
+      }
+      result.add(o);
+    }
+    return result;
+  }
+
+  private static List<String> organsForFiles(List<String> organs, int fileCount) {
+    if (organs == null || organs.size() != fileCount) {
+      return organs != null && !organs.isEmpty() && fileCount == 1
+          ? organs.subList(0, 1)
+          : List.of("auto");
+    }
+    return organs;
+  }
+
+  private static List<MultipartFile> plantNetFiles(
+      byte[] imageBytes, String mediaType, List<byte[]> extraImages) {
+    List<MultipartFile> files = new ArrayList<>();
+    files.add(new ByteArrayMultipartFile(imageBytes, mediaType));
+    for (byte[] extra : extraImages) {
+      files.add(new ByteArrayMultipartFile(extra, mediaType));
+    }
+    return files;
+  }
+
+  private List<byte[]> loadExtraImages(IdentificationRequestedEvent event) {
+    List<String> urls = event.getExtraPhotoUrls();
+    if (!multiPhotoEnabled || urls == null || urls.isEmpty()) {
+      return List.of();
+    }
+    List<byte[]> extras = new ArrayList<>();
+    for (String url : urls) {
+      extras.add(
+          ImageUtil.resizeAndConvertToJpeg(
+              fileStorageService.loadPhotoBytes(url), SOURCE_IMAGE_MAX_SIDE_PX));
+    }
+    return extras;
   }
 
   private void validateImages(List<MultipartFile> images) {

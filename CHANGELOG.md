@@ -8,6 +8,7 @@
 
 ### Added
 - Uncertain identification result (PLA-103): when the top PlantNet score is below `app.identification.uncertain-below` (env `IDENTIFICATION_UNCERTAIN_BELOW`, default 0.5, **provisional until the PLA-71 evaluation run**), `SpeciesMatchDto` carries `uncertain: true` and the species step says so, lists the top three candidates with confidence, shows photo guidance and a Scan again button. At or above the threshold nothing changes. en/fr/ar strings; baseline in `docs/identification-uncertain-baseline.md`. Dev profile only: `UncertainReviewSeeder` creates `pla103-uncertain@plantpal.test` (password `pla103-password-1`) with one uncertain and one confident scan.
+- Identification from several photos (PLA-105): all tagged photos (up to 5) go to PlantNet in one request, `whole plant` maps to `habit`, organs must be empty or one per image (else 400). LLM providers still use the first photo. Switch: `app.identification.multi-photo-enabled` (default true). See `docs/identification-multi-photo.md`.
 
 ### Changed
 - Admin email: the administrator address is now `admin@planotell.com`. Migration 050 renames the existing ADMIN account (only when the new address is free; idempotent); the previous address no longer signs in because no account holds it. Set `APP_ADMIN_BOOTSTRAP_EMAIL` to the new address in each real environment.

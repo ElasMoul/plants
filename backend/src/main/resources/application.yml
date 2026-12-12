@@ -117,6 +117,9 @@ app:
     # Top PlantNet score (0-1) below which the result is flagged uncertain.
     # PROVISIONAL until the PLA-71 evaluation run.
     uncertain-below: ${IDENTIFICATION_UNCERTAIN_BELOW:0.5}
+    # PLA-105: several tagged photos per identification (PlantNet only; LLM providers use the
+    # first photo). false = only the first photo is used, the rest are ignored.
+    multi-photo-enabled: ${APP_IDENTIFICATION_MULTI_PHOTO_ENABLED:true}
 
   # ── Session registry (mission 9b774285, wave 3) ──────────────────────────────
   # Redis-backed, server-authoritative session record keyed by the JWT's jti (ADR-1).

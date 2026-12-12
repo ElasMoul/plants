@@ -22,4 +22,7 @@ public class IdentificationRequestedEvent {
   private List<String> organs;
   private Instant requestedAt;
   private String userContext;
+
+  /** Stored URLs of photos 2..n (PLA-105); organs is aligned with photoUrl + these, in order. */
+  private List<String> extraPhotoUrls;
 }
