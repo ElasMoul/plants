@@ -1,0 +1,13 @@
+{
+  "_note": "Copy to thresholds.json ONLY after the owner posts the thresholds as a PLA-71 comment. Values below are placeholders, not proposals.",
+  "comment_url": "",
+  "approved_at": "",
+  "limits": {
+    "min_species_accuracy": null,
+    "max_non_plant_false_id_rate": null,
+    "max_unsafe_advice_count": 0,
+    "max_timeout_error_rate": null,
+    "max_p95_latency_seconds": null,
+    "max_cost_per_scan_usd": null
+  }
+}

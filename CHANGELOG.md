@@ -6,6 +6,9 @@
 
 ## [Unreleased] (opened 2026-07-04)
 
+### Added
+- PLA-71: `tools/ident-eval/`, an on-demand identification evaluation harness (accuracy, unsafe advice, timeout/error behaviour, latency, cost; 5 USD hard cap, dev only, free providers only). It refuses to run until the owner's thresholds and a reviewed photo set are recorded. Report template: `docs/identification-evaluation.md`.
+
 ### Changed
 - Local model: the Ollama text model is now Qwen 4 (`hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`), replacing `gemma3:4b` as the `OLLAMA_MODEL` default and as the gateway `modelHint`. The reasoning preference `OLLAMA_GEMMA3` is renamed to `OLLAMA_QWEN4` (migration 049 moves stored values and the admin model setting). Qwen 4 has no vision, so there is no local vision model: the local vision option is no longer offered, it is reported unavailable, and a scan by a user who still has it stored fails with a message asking them to choose another vision model.
 
