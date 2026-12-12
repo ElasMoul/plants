@@ -170,7 +170,7 @@ Official references: [vision](https://api-docs.deepseek.com/guides/vision/) and
 ## Local preview handoff — 2026-09-22
 
 The existing local administrator account (ID 3, formerly `a@a.a`) now signs in as
-`admin@plantpal.com`, with its password and garden preserved. The change was recorded
+`admin@planotell.com` (renamed from the previous product address by migration 050), with its password and garden preserved. The change was recorded
 in admin activity. This is local database provisioning, not a role grant for everyone
 who registers that email on another installation. Use the bootstrap process above on
 other installations. The old email no longer signs in; old JWTs require a fresh login.
