@@ -13,6 +13,8 @@ import {
   getConfidenceLevel,
 } from '../../models/identification.model';
 
+const MAX_UNCERTAIN_CANDIDATES = 3;
+
 @Component({
     selector: 'app-species-confirm-step',
     templateUrl: './species-confirm-step.component.html',
@@ -63,11 +65,18 @@ export class SpeciesConfirmStepComponent implements OnInit, OnDestroy {
     return !!(this.match?.candidates?.length);
   }
 
+  get isUncertain(): boolean {
+    return this.match?.uncertain === true;
+  }
+
   get displayedCandidates(): PlantNetCandidateDto[] {
     const candidates = this.match?.candidates;
     if (!candidates?.length) return [];
     if (this.match?.autoConfirmable && !this.showFullList) {
       return [candidates[0]];
+    }
+    if (this.isUncertain) {
+      return candidates.slice(0, MAX_UNCERTAIN_CANDIDATES);
     }
     return candidates;
   }

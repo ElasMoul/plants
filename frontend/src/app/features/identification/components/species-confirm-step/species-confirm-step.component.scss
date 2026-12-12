@@ -233,3 +233,35 @@
 
   @media (max-width: 400px) { flex-direction: column; }
 }
+
+// ── Uncertain result notice (PLA-103) ─────────────────────────────────────────
+
+.uncertain-notice {
+  display: block;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border, #d0d0d0);
+  border-radius: 12px;
+  background: var(--color-surface-alt, transparent);
+
+  .uncertain-title {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-text-primary);
+  }
+
+  .uncertain-text,
+  .uncertain-guidance-title {
+    margin: 0 0 8px;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+  }
+
+  .uncertain-guidance {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+  }
+}

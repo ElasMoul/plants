@@ -25,5 +25,7 @@ public class SpeciesMatchDto {
   private String bestMatch;
   private String switchToProject;
   private boolean autoConfirmable;
+  // True when the top candidate score is below app.identification.uncertain-below.
+  private boolean uncertain;
   private String plantNetVersion;
 }

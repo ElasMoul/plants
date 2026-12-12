@@ -190,6 +190,8 @@ export interface SpeciesMatchDto {
   bestMatch: string | null;
   switchToProject: string | null;
   autoConfirmable: boolean;
+  // True when the top candidate is below the configured confidence threshold (absent on older backends)
+  uncertain?: boolean;
   plantNetVersion: string | null;
 }
 

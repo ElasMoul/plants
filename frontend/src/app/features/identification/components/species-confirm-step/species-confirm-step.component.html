@@ -15,6 +15,23 @@
           : ('Tap the species that matches your plant.' | t) }}
     </p>
 
+    <!-- Uncertain result: say so and help the user take a better photo -->
+    <output class="uncertain-notice" *ngIf="isUncertain" data-testid="uncertain-notice">
+      <h3 class="uncertain-title">{{ 'We're not sure about this one' | t }}</h3>
+      <p class="uncertain-text">{{ 'Here are the most likely species. A clearer photo will help.' | t }}</p>
+      <p class="uncertain-guidance-title">{{ 'For a better photo:' | t }}</p>
+      <ul class="uncertain-guidance" data-testid="uncertain-guidance">
+        <li>{{ 'Take a close-up of a leaf, flower or fruit' | t }}</li>
+        <li>{{ 'Include a photo of the whole plant' | t }}</li>
+        <li>{{ 'Shoot in good, even light' | t }}</li>
+      </ul>
+      <button mat-raised-button color="primary" class="btn-pill" data-testid="uncertain-rescan"
+        [disabled]="submitting" (click)="onRescan()">
+        <mat-icon>photo_camera</mat-icon>
+        {{ 'Scan again' | t }}
+      </button>
+    </output>
+
     <!-- switchToProject nudge -->
     <div class="switch-nudge" *ngIf="match.switchToProject">
       <mat-icon class="nudge-icon">place</mat-icon>
