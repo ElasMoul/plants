@@ -16,7 +16,7 @@
     </p>
 
     <!-- Uncertain result: say so and help the user take a better photo -->
-    <div class="uncertain-notice" *ngIf="isUncertain" data-testid="uncertain-notice" role="status">
+    <output class="uncertain-notice" *ngIf="isUncertain" data-testid="uncertain-notice">
       <h3 class="uncertain-title">{{ 'We're not sure about this one' | t }}</h3>
       <p class="uncertain-text">{{ 'Here are the most likely species. A clearer photo will help.' | t }}</p>
       <p class="uncertain-guidance-title">{{ 'For a better photo:' | t }}</p>
@@ -30,7 +30,7 @@
         <mat-icon>photo_camera</mat-icon>
         {{ 'Scan again' | t }}
       </button>
-    </div>
+    </output>
 
     <!-- switchToProject nudge -->
     <div class="switch-nudge" *ngIf="match.switchToProject">

@@ -237,6 +237,7 @@
 // ── Uncertain result notice (PLA-103) ─────────────────────────────────────────
 
 .uncertain-notice {
+  display: block;
   margin: 0 0 16px;
   padding: 12px 16px;
   border: 1px solid var(--color-border, #d0d0d0);

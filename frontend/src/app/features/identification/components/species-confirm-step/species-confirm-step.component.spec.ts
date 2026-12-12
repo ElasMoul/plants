@@ -53,7 +53,7 @@ describe('SpeciesConfirmStepComponent uncertain state', () => {
     const el = render(match({ uncertain: true }));
     expect(el.querySelector('[data-testid="uncertain-notice"]')).toBeTruthy();
     const cards = el.querySelectorAll('.candidate-card');
-    expect(cards.length).toBe(3);
+    expect(cards).toHaveLength(3);
     expect(cards[0].textContent).toContain('Genus species1');
     expect(cards[0].textContent).toContain('40%');
     const guidance = el.querySelector('[data-testid="uncertain-guidance"]')?.textContent ?? '';
@@ -74,7 +74,7 @@ describe('SpeciesConfirmStepComponent uncertain state', () => {
       const el = render(match({ uncertain: flag }));
       expect(el.querySelector('[data-testid="uncertain-notice"]')).toBeNull();
       expect(el.querySelector('[data-testid="uncertain-guidance"]')).toBeNull();
-      expect(el.querySelectorAll('.candidate-card').length).toBe(4);
+      expect(el.querySelectorAll('.candidate-card')).toHaveLength(4);
     }
   });
 
