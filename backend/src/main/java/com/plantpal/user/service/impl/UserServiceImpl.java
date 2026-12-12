@@ -154,7 +154,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         userRepository
             .findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-    if (request.getLanguage() != null) user.setLanguage(request.getLanguage());
+    if (request.getLanguage() != null) {
+      user.setLanguage(request.getLanguage());
+    }
     if (request.getAiModelPreference() != null) {
       user.setAiModelPreference(request.getAiModelPreference());
     }
