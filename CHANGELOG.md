@@ -7,7 +7,6 @@
 ## [Unreleased] (opened 2026-07-04)
 
 ### Changed
-- Production deployment identity (PLA-144): the `deploy-backend` restart step now exports the commit sha, the workflow run id and `production` to the VPS shell, and `deploy/vps/docker-compose.yml` passes them to the backend as `APP_REVISION`, `APP_DEPLOYMENT_ID` and `APP_ENVIRONMENT` (empty defaults, so a hand-run `docker compose up` still starts and reports them as null). `/actuator/info` `deployment.*` therefore identifies the production revision after a release. No secret, server `.env`, Java or dev/review stamping change.
 - Admin email: the administrator address is now `admin@planotell.com`. Migration 050 renames the existing ADMIN account (only when the new address is free; idempotent); the previous address no longer signs in because no account holds it. Set `APP_ADMIN_BOOTSTRAP_EMAIL` to the new address in each real environment.
 - Local model: the Ollama text model is now Qwen 4 (`hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`), replacing `gemma3:4b` as the `OLLAMA_MODEL` default and as the gateway `modelHint`. The reasoning preference `OLLAMA_GEMMA3` is renamed to `OLLAMA_QWEN4` (migration 049 moves stored values and the admin model setting). Qwen 4 has no vision, so there is no local vision model: the local vision option is no longer offered, it is reported unavailable, and a scan by a user who still has it stored fails with a message asking them to choose another vision model.
 
