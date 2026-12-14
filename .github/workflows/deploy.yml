@@ -178,8 +178,13 @@ jobs:
       - name: Restart stack and wait for healthy backend
         env:
           TARGET: deploy@${{ secrets.VPS_HOST }}
+          # Non-secret deployment identity; deploy/vps/docker-compose.yml passes these to
+          # the backend, which reports them on /actuator/info (deployment.*).
+          APP_REVISION: ${{ github.sha }}
+          APP_DEPLOYMENT_ID: ${{ github.run_id }}
+          APP_ENVIRONMENT: production
         run: |
-          ssh "$TARGET" 'bash -s' <<'REMOTE'
+          ssh "$TARGET" "export APP_REVISION='$APP_REVISION' APP_DEPLOYMENT_ID='$APP_DEPLOYMENT_ID' APP_ENVIRONMENT='$APP_ENVIRONMENT'; bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/plantpal
           [ -f backend/app.jar ] && cp backend/app.jar backend/app.jar.prev

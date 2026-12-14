@@ -57,6 +57,10 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/plantpal?user=plantpal&password=${POSTGRES_PASSWORD}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=50}
+      # Deployment identity, exported by the deploy workflow; empty when not exported.
+      APP_REVISION: ${APP_REVISION:-}
+      APP_DEPLOYMENT_ID: ${APP_DEPLOYMENT_ID:-}
+      APP_ENVIRONMENT: ${APP_ENVIRONMENT:-}
     volumes:
       # Only used when STORAGE_TYPE=local; Cloudinary is the recommended prod store.
       - photos:/tmp/plantpal/photos
