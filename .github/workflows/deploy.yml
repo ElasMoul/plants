@@ -208,6 +208,12 @@ jobs:
         with:
           ref: ${{ inputs.ref != '' && format('refs/tags/{0}', inputs.ref) || github.sha }}
 
+      # The commit actually checked out: github.sha on a push, the tag's commit on a
+      # workflow_dispatch rollback (ref=vX.Y.Z). Reported as deployment.revision.
+      - name: Resolve deployed revision
+        id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Download JAR
         uses: actions/download-artifact@v8
         with:
@@ -242,7 +248,7 @@ jobs:
           TARGET: deploy@${{ secrets.VPS_HOST }}
           # Non-secret deployment identity; deploy/vps/docker-compose.yml passes these to
           # the backend, which reports them on /actuator/info (deployment.*).
-          APP_REVISION: ${{ github.sha }}
+          APP_REVISION: ${{ steps.revision.outputs.sha }}
           APP_DEPLOYMENT_ID: ${{ github.run_id }}
           APP_ENVIRONMENT: production
         run: |
