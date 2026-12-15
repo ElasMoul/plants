@@ -51,7 +51,7 @@ jobs:
       # Inputs for sonar-gate (below): compiled classes + JaCoCo report, so the
       # self-hosted scan never rebuilds or reruns Testcontainers.
       - name: Upload Sonar inputs (backend)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
         uses: actions/upload-artifact@v4
         with:
           name: sonar-backend
@@ -115,7 +115,7 @@ jobs:
         run: npm test -- --coverage --coverageThreshold='{}'
 
       - name: Upload Sonar inputs (frontend)
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
         uses: actions/upload-artifact@v4
         with:
           name: sonar-frontend
@@ -372,7 +372,9 @@ jobs:
           retention-days: 14
 
   # ─────────────────────────────────────────────────────────────────────────────
-  # SonarQube quality gate (D112) — required check on PRs into dev and epic/**.
+  # SonarQube quality gate (D112) — required check on PRs into dev and epic/**,
+  # and on every push to dev (the Factory release precheck needs it green on the dev head;
+  # the push scan is the project's main analysis - no pull-request parameters are passed).
   # Runs on ci-runner's self-hosted runner: only it can reach the host-native
   # SonarQube server. Scans the PR merge ref (actions/checkout's default for
   # pull_request) into the single Community Edition project; the gate's
@@ -385,8 +387,10 @@ jobs:
   sonar-gate:
     name: sonar-gate
     needs: [backend-ci, frontend-ci]
-    if: github.event_name == 'pull_request' && (github.base_ref == 'dev' || startsWith(github.base_ref, 'epic/'))
-    runs-on: ${{ github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","platform"]') || 'ubuntu-latest' }}
+    if: (github.event_name == 'pull_request' && (github.base_ref == 'dev' || startsWith(github.base_ref, 'epic/'))) || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
+    # A push to dev is already-merged code: always the self-hosted runner. Pull requests
+    # keep the fork-aware choice unchanged.
+    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted","platform"]') || (github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["self-hosted","platform"]') || 'ubuntu-latest') }}
     # Community Edition keeps one analysis history per project — serialize scans.
     concurrency:
       group: sonar-gate
@@ -397,7 +401,7 @@ jobs:
 
     steps:
       - name: Refuse fork heads
-        if: github.event.pull_request.head.repo.full_name != github.repository
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         run: |
           echo "::error::sonar-gate does not run for fork PRs (D112 fork-safety rule)."
           exit 1
@@ -409,7 +413,8 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout (PR merge ref)
+      # PR: the merge ref (default). Push to dev: the pushed commit (default, github.sha).
+      - name: Checkout (PR merge ref / pushed commit)
         uses: actions/checkout@v7
 
       - name: Set up Java 21
