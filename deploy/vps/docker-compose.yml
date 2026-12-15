@@ -83,6 +83,8 @@ services:
       - "443:443/udp"
     environment:
       API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+      # Optional second API host served beside API_DOMAIN; empty means one host.
+      API_DOMAIN_ALIAS: ${API_DOMAIN_ALIAS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

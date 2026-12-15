@@ -33,22 +33,27 @@ deploy, on its own cadence; the platform observes via `app.health`).
 ### Production hosts
 
 Production is **Planotell**: the production web URL is **`https://www.planotell.com`**
-(`app.yaml` `urls.production`). Every other host below is held outside the
-repository, so it is **unknown from the repository** and is not guessed here.
-The owner confirms each from the repository variables / the server `.env`.
+(`app.yaml` `urls.production`). The API host and the VPS address are recorded
+below (confirmed by the owner 2026-12-14). Every other host is held outside the
+repository, so it is **unknown from the repository** and is not guessed here;
+the owner confirms each from the repository variables / the server `.env`.
 
 | Host | Value | Where it lives |
 |---|---|---|
 | Production web (classic) | `https://www.planotell.com` | `app.yaml` `urls.production` |
-| API host (serves `/actuator/health` and `/actuator/info`) | **unknown** | `API_DOMAIN` in the server `/opt/plantpal/.env` (read by `deploy/vps/Caddyfile` and `deploy/vps/docker-compose.yml`, no committed literal) and repository variable `BACKEND_PUBLIC_URL` (the Vercel `/api/*` and `/photos/*` rewrite target written by `deploy.yml`) |
+| API host (serves `/actuator/health` and `/actuator/info`) | `api.plants.moulworks.com` today; **`api.planotell.com`** after the cutover (see [Moving the API host](#moving-the-api-host)) | `API_DOMAIN` (and the optional `API_DOMAIN_ALIAS`) in the server `/opt/plantpal/.env`, read by `deploy/vps/Caddyfile` and `deploy/vps/docker-compose.yml` (no committed literal), and repository variable `BACKEND_PUBLIC_URL` (the Vercel `/api/*` and `/photos/*` rewrite target written by `deploy.yml`) |
+| API server (OVH VPS) | `51.255.166.43` | the `A` record of the API host; GitHub secret `VPS_HOST` |
 | Preferred host / alias host (Vercel host redirect) | **unknown** | repository variables `PREFERRED_HOST` and `ALIAS_HOST`; the redirect is emitted only when both are set |
 | Atlas web | **unknown** | repository variable `ATLAS_PUBLIC_URL`; the job is gated by `DEPLOY_ATLAS` |
 | Classic URL linked from the atlas | **unknown** | repository variable `CLASSIC_PUBLIC_URL` |
 
-`deploy/vps/.env.example` carries an example `API_DOMAIN` and example
-`CORS_ALLOWED_ORIGINS`; they are placeholders for a first setup, not evidence of
-the production values, and the comment in `deploy.yml` quoting an example
-`BACKEND_PUBLIC_URL` is likewise only an example.
+`deploy/vps/.env.example` carries an example `API_DOMAIN` (the post-cutover
+host), an empty `API_DOMAIN_ALIAS` and an example `CORS_ALLOWED_ORIGINS`; they
+are placeholders for a first setup, not evidence of the production values, and
+the comment in `deploy.yml` quoting an example `BACKEND_PUBLIC_URL` is likewise
+only an example. The browser origins (and so CORS) do not change when the API
+host moves: browsers call `https://www.planotell.com/api/v1`, which Vercel
+rewrites to `BACKEND_PUBLIC_URL`.
 
 ### Releases and rollback
 
@@ -61,18 +66,17 @@ the production values, and the comment in `deploy.yml` quoting an example
   host (see [Production hosts](#production-hosts)) and compares
   `deployment.revision` with the released revision; the same object also carries
   `appIdentity` (`plantpal`), `environment` and `deploymentId`
-  (`DeploymentIdentityInfoContributor`). **Caveat:** the production stack
-  (`deploy/vps/`) does not stamp `APP_REVISION` / `APP_ENVIRONMENT` /
-  `APP_DEPLOYMENT_ID` today, so those fields come back `null` on production until
-  that is wired in; only `appIdentity` is reported.
-- **Rollback** — roll back by dispatching the Deploy workflow with the previous
-  tag. *Unverified against the current workflow:* `workflow_dispatch` takes no
-  inputs, and `build-backend`, `build-frontend` and `deploy-atlas` are guarded by
-  `github.ref == 'refs/heads/main'`, so a run dispatched on a tag ref would skip
-  those builds and, with them, the deploy jobs. Making tag-dispatch work needs a
-  workflow change (tracked separately, not part of this document). Until then the
-  JAR-level rollback under [Operating the VPS](#operating-the-vps) restores the
-  previous backend JAR.
+  (`DeploymentIdentityInfoContributor`). The Deploy workflow stamps
+  `APP_REVISION` (the checked-out commit), `APP_DEPLOYMENT_ID` (the run id) and
+  `APP_ENVIRONMENT=production` on every deploy, and `deploy/vps/docker-compose.yml`
+  passes them to the backend.
+- **Rollback** — roll back by dispatching the Deploy workflow (from `main`) with
+  its `ref` input set to the previous release tag, e.g. `v1.2.0`. Only `vX.Y.Z`
+  tags are accepted; a branch name, sha or malformed value fails the run. The
+  tag is checked out, built and deployed, and `deployment.revision` reports that
+  tag's commit. The JAR-level rollback under
+  [Operating the VPS](#operating-the-vps) restores the previous backend JAR
+  without a rebuild.
 - **Migrations are forward-only** — Liquibase changesets are never rolled back.
   Rolling back across a release that added migrations leaves the schema ahead of
   the older code, so it needs the owner's written override.
@@ -105,6 +109,38 @@ the production values, and the comment in `deploy.yml` quoting an example
 8. **Verify** — `curl https://<API_DOMAIN>/actuator/health` = UP;
    register/login on `https://www.planotell.com`; one full identification.
 9. **Decommission Railway** once verified (delete the project; nothing deploys there).
+
+### Moving the API host
+
+The API moves from `api.plants.moulworks.com` to `api.planotell.com` without
+downtime by serving both hosts for a while. `deploy/vps/Caddyfile` serves
+`API_DOMAIN` and, only when it is non-empty, `API_DOMAIN_ALIAS`; each host gets
+its own Let's Encrypt certificate. With the alias empty (the default) Caddy
+serves the single `API_DOMAIN` exactly as before. These are the owner's hand
+steps; nothing in the repository changes DNS, the server or GitHub settings.
+Do them in this order:
+
+1. **DNS first.** Add the `A` record `api.planotell.com` → `51.255.166.43` and
+   wait until it resolves (`nslookup api.planotell.com`). Do not continue before
+   that: Caddy cannot get the certificate until the name resolves, and repeated
+   failed attempts can hit Let's Encrypt rate limits.
+2. **Serve both hosts.** On the server, in `/opt/plantpal/.env`, set
+   `API_DOMAIN=api.planotell.com` and `API_DOMAIN_ALIAS=api.plants.moulworks.com`,
+   then recreate caddy so it reads the new environment (a plain `restart` keeps the
+   old one): `cd /opt/plantpal && docker compose up -d caddy`. Check
+   `curl https://api.planotell.com/actuator/health` answers `UP`. The old host
+   keeps answering too, so the Vercel rewrite and the release check never lose
+   the API.
+3. **Point the web app at the new host.** Change the GitHub repository variable
+   `BACKEND_PUBLIC_URL` to `https://api.planotell.com` and run the Deploy
+   workflow, so the Vercel `/api/*` and `/photos/*` rewrite follows. Check the web
+   app through `https://www.planotell.com/api/v1`.
+4. **Drop the alias** after a quiet period (no traffic left on the old host):
+   empty `API_DOMAIN_ALIAS` in `/opt/plantpal/.env` and run
+   `docker compose up -d caddy` again.
+5. **Release check URL.** The platform's release check URL becomes
+   `https://api.planotell.com/actuator/info`. It can be switched as soon as
+   step 2 passes; the old URL works until step 4.
 
 ### Operating the VPS
 
@@ -323,8 +359,8 @@ path in `backend/Dockerfile`, the `additional_contexts` path in
 
 `GET /actuator/health` — Spring Boot Actuator, public (`SecurityConfig` permits
 it unauthenticated). `GET /actuator/info` is public too and reports the running
-deployment identity (`deployment.revision` etc., `null` when not stamped — production
-does not stamp it today). Exposed endpoints: `health,info,metrics`
+deployment identity (`deployment.revision` etc., `null` when not stamped; production
+stamps it on every deploy, see [Releases and rollback](#releases-and-rollback)). Exposed endpoints: `health,info,metrics`
 (`application.yml`).
 
 ## App descriptor (`app.yaml`)
