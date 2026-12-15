@@ -63,6 +63,10 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
         <dependency>
@@ -131,6 +135,14 @@
             <groupId>com.drewnoakes</groupId>
             <artifactId>metadata-extractor</artifactId>
             <version>2.19.0</version>
+        </dependency>
+
+        <!-- ── Test-only: builds GPS-tagged JPEG fixtures (PLA-118) ─────────── -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-imaging</artifactId>
+            <version>1.0.0-alpha6</version>
+            <scope>test</scope>
         </dependency>
 
         <!-- ── Kafka – async identification pipeline ──────────────────────── -->
@@ -250,6 +262,13 @@
             <scope>test</scope>
         </dependency>
 
+            <!-- Real in-memory SMTP server: proves the mail adapter speaks SMTP end to end (PLA-25) -->
+        <dependency>
+            <groupId>com.icegreen</groupId>
+            <artifactId>greenmail-junit5</artifactId>
+            <version>2.0.1</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

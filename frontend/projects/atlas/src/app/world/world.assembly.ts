@@ -1026,8 +1026,9 @@ const MODEL_LABELS: Record<string, string> = {
   GITHUB_O4_MINI: 'o4-mini',
   GITHUB_GPT41_MINI: 'GPT-4.1 mini',
   DEEPSEEK_R1: 'DeepSeek-R1',
-  OLLAMA_GEMMA3: 'Gemma 3, on this machine',
-  OLLAMA_LLAVA: 'Gemma 3, on this machine',
+  OLLAMA_QWEN4: 'Qwen 4, on this machine',
+  OLLAMA_GEMMA3: 'A retired local model',
+  OLLAMA_LLAVA: 'A retired local model',
   PLANTNET: 'PlantNet',
   ANTHROPIC_CLAUDE: 'Claude',
 };

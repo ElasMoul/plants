@@ -6,16 +6,17 @@ import { MatSelectChange } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PlantService } from '../../../plant/services/plant.service';
 import { PlantResponse } from '../../../plant/models/plant.model';
+import { FIRST_RUN_EVENTS, FirstRunService } from '../../../../core/services/first-run.service';
 import { AnalyzeEmitPayload } from '../../models/identification.model';
+import { PhotoRejection, normalizePhoto, rejectionMessage } from './photo-normalizer';
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_IMAGES = 5;
 const MAX_CONTEXT_CHARS = 500;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const SpeechRecognitionAPI: any =
-  (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+const SpeechRecognitionAPI: any = typeof window === 'undefined'
+  ? undefined
+  : (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 if (isDevMode() && SpeechRecognitionAPI && !window.isSecureContext && location.hostname !== 'localhost') {
@@ -46,6 +47,10 @@ export class PhotoUploadComponent implements OnInit, OnDestroy {
   validationErrors: string[] = [];
   batchMode = false;
 
+  showTips = false;
+  showCameraExplainer = false;
+  cameraRefused = false;
+
   contextExpanded = false;
   contextText = '';
   readonly maxContextChars = MAX_CONTEXT_CHARS;
@@ -71,9 +76,12 @@ export class PhotoUploadComponent implements OnInit, OnDestroy {
     private readonly plantService: PlantService,
     private readonly snackBar: MatSnackBar,
     private readonly ngZone: NgZone,
+    private readonly firstRun: FirstRunService,
   ) {}
 
   ngOnInit(): void {
+    this.showTips = !this.firstRun.isSeen('tips');
+    if (this.showTips) this.firstRun.track(FIRST_RUN_EVENTS.tipsViewed);
     if (this.lockedPlantId != null) {
       this.selectedPlantId = this.lockedPlantId;
       return;
@@ -156,7 +164,59 @@ export class PhotoUploadComponent implements OnInit, OnDestroy {
     this.validationErrors = [];
   }
 
+  dismissTips(): void {
+    this.showTips = false;
+    this.firstRun.markSeen('tips');
+  }
+
+  openCameraExplainer(): void {
+    this.showCameraExplainer = true;
+    this.cameraRefused = false;
+    this.firstRun.track(FIRST_RUN_EVENTS.cameraExplainerShown);
+  }
+
+  /** The browser asks for camera access only when the capture input opens, i.e. after this click. */
+  async useCamera(captureInput: HTMLInputElement): Promise<void> {
+    this.firstRun.track(FIRST_RUN_EVENTS.cameraChosen);
+    if (await this.cameraDenied()) {
+      this.refuseCamera();
+      return;
+    }
+    this.showCameraExplainer = false;
+    try {
+      captureInput.click();
+    } catch {
+      this.refuseCamera();
+    }
+  }
+
+  chooseUploadInstead(fileInput: HTMLInputElement): void {
+    this.firstRun.track(FIRST_RUN_EVENTS.uploadFallbackChosen);
+    this.showCameraExplainer = false;
+    this.cameraRefused = false;
+    fileInput.click();
+  }
+
+  private refuseCamera(): void {
+    this.showCameraExplainer = true;
+    this.cameraRefused = true;
+    this.firstRun.track(FIRST_RUN_EVENTS.cameraPermissionRefused);
+  }
+
+  private async cameraDenied(): Promise<boolean> {
+    try {
+      const status = await navigator.permissions?.query({ name: 'camera' });
+      return status?.state === 'denied';
+    } catch {
+      return false; // Permissions API unsupported for 'camera' (Safari): let the browser prompt
+    }
+  }
+
   onAnalyze(): void {
+    if (!this.firstRun.isSeen('firstScan')) {
+      this.firstRun.markSeen('firstScan');
+      this.firstRun.track(FIRST_RUN_EVENTS.firstScanStarted);
+    }
     const trimmed = this.contextText.trim();
     this.analyze.emit({
       images: this.entries.map(e => e.file),
@@ -231,46 +291,42 @@ export class PhotoUploadComponent implements OnInit, OnDestroy {
     this.listening = false;
   }
 
-  private processFiles(fileList: FileList | null): void {
+  private async processFiles(fileList: FileList | null): Promise<void> {
     if (!fileList) return;
+    // Snapshot now: the input is reset right after this call, which empties the live FileList.
+    const files = Array.from(fileList);
 
     const errors: string[] = [];
-    const toAdd: File[] = [];
+    const added: ImageEntry[] = [];
 
-    Array.from(fileList).forEach(file => {
-      if (this.entries.length + toAdd.length >= MAX_IMAGES) {
+    for (const file of files) {
+      if (this.entries.length + added.length >= MAX_IMAGES) {
         errors.push(translate("\"{0}\" skipped — maximum {1} images allowed", [file.name, MAX_IMAGES]));
-        return;
+        continue;
       }
-      const err = this.validateFile(file);
-      if (err) {
-        errors.push(err);
-      } else {
-        toAdd.push(file);
+      try {
+        const normalized = await this.normalize(file);
+        added.push({ file: normalized, preview: await this.readPreview(normalized), organ: 'auto' });
+      } catch (e) {
+        errors.push(rejectionMessage(e instanceof PhotoRejection ? e.reason : 'unreadable', file.name));
       }
-    });
+    }
 
     this.validationErrors = errors;
-
-    toAdd.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (e: ProgressEvent<FileReader>) => {
-        const result = e.target?.result;
-        if (typeof result === 'string') {
-          this.entries = [...this.entries, { file, preview: result, organ: 'auto' }];
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    this.entries = [...this.entries, ...added].slice(0, MAX_IMAGES);
   }
 
-  private validateFile(file: File): string | null {
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return translate("\"{0}\": unsupported format — JPEG, PNG, or WebP only", [file.name]);
-    }
-    if (file.size > MAX_SIZE_BYTES) {
-      return translate("\"{0}\": exceeds 10 MB limit", [file.name]);
-    }
-    return null;
+  /** Replaceable in tests; the real implementation needs a browser canvas. */
+  protected normalize(file: File): Promise<File> {
+    return normalizePhoto(file);
+  }
+
+  private readPreview(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('preview')));
+      reader.onerror = () => reject(reader.error ?? new Error('preview'));
+      reader.readAsDataURL(file);
+    });
   }
 }

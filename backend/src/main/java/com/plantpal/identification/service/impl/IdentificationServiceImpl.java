@@ -32,6 +32,7 @@ import com.plantpal.identification.dto.PlantNetReferenceImageDto;
 import com.plantpal.identification.dto.PlantSummaryDto;
 import com.plantpal.identification.dto.ResolvePlantRequest;
 import com.plantpal.identification.dto.ResolveSpeciesRequest;
+import com.plantpal.identification.dto.SetVerdictRequest;
 import com.plantpal.identification.dto.SpeciesMatchDto;
 import com.plantpal.identification.dto.plantnet.PlantNetDiseaseResponse;
 import com.plantpal.identification.dto.plantnet.PlantNetReferenceImage;
@@ -40,6 +41,7 @@ import com.plantpal.identification.dto.plantnet.PlantNetResult;
 import com.plantpal.identification.entity.Identification;
 import com.plantpal.identification.entity.IdentificationStageStatus;
 import com.plantpal.identification.entity.IdentificationStatus;
+import com.plantpal.identification.entity.IdentificationVerdict;
 import com.plantpal.identification.event.DuplicateCareCardRemovedEvent;
 import com.plantpal.identification.event.IdentificationCompletedEvent;
 import com.plantpal.identification.event.IdentificationRequestedEvent;
@@ -49,6 +51,7 @@ import com.plantpal.identification.service.IdentificationService;
 import com.plantpal.identification.util.ActionPlanValidator;
 import com.plantpal.identification.util.ExifDateTakenReader;
 import com.plantpal.identification.util.LenientJsonParser;
+import com.plantpal.identification.util.PhotoGpsStripper;
 import com.plantpal.plant.dto.SaveIdentificationAsPlantRequest;
 import com.plantpal.plant.entity.Plant;
 import com.plantpal.plant.entity.PlantStatus;
@@ -78,6 +81,7 @@ import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
 import io.platform.contracts.aigateway.AiRequest;
 import io.platform.contracts.aigateway.AiRequestMediaInner;
+import jakarta.validation.Valid;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -264,6 +268,25 @@ public class IdentificationServiceImpl implements IdentificationService {
     }
   }
 
+  /**
+   * The one point where upload bytes enter the backend: GPS is removed here so storage, served
+   * photos and every AI provider only ever see the stripped bytes.
+   */
+  private static MultipartFile withoutGps(MultipartFile image) {
+    try {
+      byte[] original = image.getBytes();
+      byte[] stripped = PhotoGpsStripper.strip(original);
+      if (stripped == original) {
+        return image;
+      }
+      return new ByteArrayMultipartFile(
+          stripped, image.getContentType(), image.getOriginalFilename());
+    } catch (IOException | PhotoGpsStripper.PhotoGpsStripException e) {
+      log.warn("Rejected upload whose metadata could not be cleaned: {}", e.getMessage());
+      throw new ValidationException("Image could not be processed");
+    }
+  }
+
   @Override
   @AiUsage(userArgument = 3, scan = true)
   public CompletableFuture<IdentificationPendingResponse> submitIdentification(
@@ -282,7 +305,7 @@ public class IdentificationServiceImpl implements IdentificationService {
     // Step 1: Save photos, collect URLs
     List<String> photoUrls = new ArrayList<>();
     for (MultipartFile image : images) {
-      photoUrls.add(fileStorageService.savePhoto(image));
+      photoUrls.add(fileStorageService.savePhoto(withoutGps(image)));
     }
 
     // Step 2: Persist with PENDING status (no AI call yet)
@@ -568,6 +591,22 @@ public class IdentificationServiceImpl implements IdentificationService {
     response.setAnnotationRegions(parseAnnotationRegions(entity.getAnnotationRegions()));
     response.setPlantNetCandidates(parsePlantNetCandidates(entity.getPlantnetCandidates()));
     return response;
+  }
+
+  @Override
+  @Transactional
+  public IdentificationResponse setVerdict(Long id, @Valid SetVerdictRequest req, Long userId) {
+    Identification entity = findOwnedIdentification(id, userId);
+    if (entity.getStatus() != IdentificationStatus.COMPLETED) {
+      throw new ValidationException("Only a completed identification can be rated");
+    }
+    String species = req.getCorrectSpecies() == null ? "" : req.getCorrectSpecies().trim();
+    boolean keepSpecies = req.getVerdict() == IdentificationVerdict.WRONG && !species.isEmpty();
+    entity.setVerdict(req.getVerdict());
+    entity.setVerdictSpecies(keepSpecies ? species : null);
+    entity.setVerdictAt(Instant.now());
+    identificationRepository.save(entity);
+    return getIdentification(id, userId);
   }
 
   @Override
@@ -1522,7 +1561,8 @@ public class IdentificationServiceImpl implements IdentificationService {
       return gatewayClient.request(request).getResult();
     }
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 -> ollamaClient.generateCureAdvice(species, regionLabel);
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 ->
+          ollamaClient.generateCureAdvice(species, regionLabel);
       case DEEPSEEK_FLASH -> deepSeekDirect.generateCureAdvice(species, regionLabel);
       case ANTHROPIC_CLAUDE -> anthropicClient.generateCureAdvice(species, regionLabel);
       case GITHUB_O4_MINI -> deepSeekClient.generateCureAdviceViaO4Mini(species, regionLabel);
@@ -1534,7 +1574,7 @@ public class IdentificationServiceImpl implements IdentificationService {
   /** Configured model string per reasoning preference, for the gateway's {@code modelHint}. */
   private String modelHintForReasoning(ReasoningModelPreference preference) {
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 -> ollamaClient.getModel();
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 -> ollamaClient.getModel();
       case DEEPSEEK_FLASH -> deepSeekDirect.getModel();
       case ANTHROPIC_CLAUDE -> anthropicClient.getDefaultModel();
       case GITHUB_O4_MINI -> deepSeekClient.getO4MiniModel();
@@ -1552,7 +1592,7 @@ public class IdentificationServiceImpl implements IdentificationService {
   private static AiModelPreference toLegacyReasoningPreference(
       ReasoningModelPreference preference) {
     return switch (preference) {
-      case OLLAMA_LLAVA, OLLAMA_GEMMA3 -> AiModelPreference.OLLAMA_LLAVA;
+      case OLLAMA_LLAVA, OLLAMA_GEMMA3, OLLAMA_QWEN4 -> AiModelPreference.OLLAMA_LLAVA;
       case DEEPSEEK_FLASH -> AiModelPreference.DEEPSEEK_FLASH;
       case DEEPSEEK_R1, GITHUB_O4_MINI, GITHUB_GPT41_MINI, ANTHROPIC_CLAUDE ->
           AiModelPreference.DEEPSEEK;
@@ -1617,9 +1657,8 @@ public class IdentificationServiceImpl implements IdentificationService {
             plantNetToRawResult(pnr), VisionModelPreference.PLANTNET.name(), pnr);
       }
       case OLLAMA_LLAVA, OLLAMA_GEMMA3 ->
-          new IdentificationOutcome(
-              ollamaClient.identifyPlant(imageBytes, mediaType, userContext),
-              VisionModelPreference.OLLAMA_GEMMA3.name());
+          throw new PlantPalException(
+              "There is no local vision model. Choose another vision model in Settings.", 503);
       case GITHUB_GPT4O -> {
         // Gap G1 follow-up: gpt-4o identification now routes through the gateway (media support
         // shipped in OpenAiAdapter) — the direct GitHubModelsClient call retires from this hot
@@ -2006,10 +2045,16 @@ public class IdentificationServiceImpl implements IdentificationService {
   private static final class ByteArrayMultipartFile implements MultipartFile {
     private final byte[] bytes;
     private final String contentType;
+    private final String originalFilename;
 
     ByteArrayMultipartFile(byte[] bytes, String contentType) {
+      this(bytes, contentType, "image.jpg");
+    }
+
+    ByteArrayMultipartFile(byte[] bytes, String contentType, String originalFilename) {
       this.bytes = bytes;
       this.contentType = contentType;
+      this.originalFilename = originalFilename;
     }
 
     @Override
@@ -2019,7 +2064,7 @@ public class IdentificationServiceImpl implements IdentificationService {
 
     @Override
     public String getOriginalFilename() {
-      return "image.jpg";
+      return originalFilename;
     }
 
     @Override

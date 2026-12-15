@@ -14,6 +14,7 @@ import com.plantpal.user.dto.LoginRequest;
 import com.plantpal.user.dto.RegisterRequest;
 import com.plantpal.user.dto.UserPreferencesRequest;
 import com.plantpal.user.dto.UserPreferencesResponse;
+import com.plantpal.user.entity.ClimateZone;
 import com.plantpal.user.entity.ReasoningModelPreference;
 import com.plantpal.user.entity.User;
 import com.plantpal.user.entity.UserStatus;
@@ -153,7 +154,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         userRepository
             .findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-    if (request.getLanguage() != null) user.setLanguage(request.getLanguage());
+    if (request.getLanguage() != null) {
+      user.setLanguage(request.getLanguage());
+    }
     if (request.getAiModelPreference() != null) {
       user.setAiModelPreference(request.getAiModelPreference());
     }
@@ -178,6 +181,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     if (request.getBusinessTier() != null) {
       user.setBusinessTier(request.getBusinessTier());
     }
+    applyRegion(user, request);
     userRepository.save(user);
     log.info(
         "User preference updated: userId={}, visionModelPreference={}, reasoningModelPreference={},"
@@ -189,6 +193,24 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         user.getPlantnetLang(),
         user.isBusinessTier());
     return toPreferencesResponse(user);
+  }
+
+  private void applyRegion(User user, UserPreferencesRequest request) {
+    if (request.getRegionCountry() != null) {
+      String code = request.getRegionCountry().toUpperCase(java.util.Locale.ROOT);
+      if (!java.util.Locale.getISOCountries(java.util.Locale.IsoCountryCode.PART1_ALPHA2)
+          .contains(code)) {
+        throw new ValidationException("Unknown region country: " + request.getRegionCountry());
+      }
+      user.setRegionCountry(code);
+    }
+    if (request.getRegionClimate() != null) {
+      try {
+        user.setRegionClimate(ClimateZone.valueOf(request.getRegionClimate()));
+      } catch (IllegalArgumentException e) {
+        throw new ValidationException("Unknown region climate: " + request.getRegionClimate());
+      }
+    }
   }
 
   private UserPreferencesResponse toPreferencesResponse(User user) {
@@ -204,11 +226,14 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         .plantnetProject(user.getPlantnetProject())
         .plantnetLang(user.getPlantnetLang())
         .businessTier(user.isBusinessTier())
+        .regionCountry(user.getRegionCountry())
+        .regionClimate(user.getRegionClimate())
         .build();
   }
 
   /**
-   * Every option here other than ANTHROPIC_CLAUDE has its required config (github.token,
+   * The local (OLLAMA_*) vision options are never available: there is no local vision model. Every
+   * other option here besides ANTHROPIC_CLAUDE has its required config (github.token,
    * app.plantnet.api-key) enforced at application startup, so it's always available once the app is
    * running — only Claude's API key is genuinely optional (see {@link AnthropicClient}).
    */
@@ -221,7 +246,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
               ? deepSeekDirect.isAvailable()
               : option == VisionModelPreference.ANTHROPIC_CLAUDE
                   ? anthropicClient.isAvailable()
-                  : true);
+                  : !option.name().startsWith("OLLAMA_"));
     }
     return availability;
   }

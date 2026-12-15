@@ -9,15 +9,18 @@ deploy, on its own cadence; the platform observes via `app.health`).
 - **Backend** — Spring Boot 3.2 JAR on an **OVH VPS** (replaced Railway
   2026-09-24): Docker Compose under `/opt/plantpal` runs Postgres 15, Redis 7,
   the backend (runtime-only image, `deploy/vps/backend/Dockerfile`) and **Caddy**,
-  which terminates TLS for `https://api.plants.moulworks.com` with automatic
-  Let's Encrypt certificates. Only ports 22/80/443 are open.
+  which terminates TLS for `API_DOMAIN` (a server-side `.env` value, see
+  [Production hosts](#production-hosts)) with automatic Let's Encrypt
+  certificates. Only ports 22/80/443 are open.
 - **Frontend** — classic + atlas Angular builds on **Vercel**; each project's
   `/api/*` and `/photos/*` are rewritten to `BACKEND_PUBLIC_URL`.
 - **CI/CD** — `.github/workflows/deploy.yml` on push to `main`: builds the JAR +
   both `dist/`s, then `scp`s `deploy/vps/{docker-compose.yml,Caddyfile,backend/Dockerfile}`
   and the JAR to the VPS as user `deploy` and runs `docker compose up -d --build`,
   failing the job unless the backend container turns `healthy`. Pushing `main`
-  is a production deploy.
+  is a production deploy — except a push that only touches `demands/**`,
+  `.brain/**` or `*.md` files, which `paths-ignore` in `deploy.yml` skips (so a
+  documentation-only change, including this file, never deploys on its own).
 - **Database** — PostgreSQL 15 (compose volume `plantpal_postgres-data`), schema
   owned by **Liquibase**. Nightly `pg_dump` at 03:30 to `/opt/plantpal/backups`
   (14 days kept, cron in `/etc/cron.d/plantpal-backup`).
@@ -27,9 +30,61 @@ deploy, on its own cadence; the platform observes via `app.health`).
 - **Async pipeline** — production runs WITHOUT Kafka (owner decision 2026-07-15):
   `app.identification.transport=in-process` in the prod profile.
 
+### Production hosts
+
+Production is **Planotell**: the production web URL is **`https://www.planotell.com`**
+(`app.yaml` `urls.production`). The API host and the VPS address are recorded
+below (confirmed by the owner 2026-12-14). Every other host is held outside the
+repository, so it is **unknown from the repository** and is not guessed here;
+the owner confirms each from the repository variables / the server `.env`.
+
+| Host | Value | Where it lives |
+|---|---|---|
+| Production web (classic) | `https://www.planotell.com` | `app.yaml` `urls.production` |
+| API host (serves `/actuator/health` and `/actuator/info`) | `api.plants.moulworks.com` today; **`api.planotell.com`** after the cutover (see [Moving the API host](#moving-the-api-host)) | `API_DOMAIN` (and the optional `API_DOMAIN_ALIAS`) in the server `/opt/plantpal/.env`, read by `deploy/vps/Caddyfile` and `deploy/vps/docker-compose.yml` (no committed literal), and repository variable `BACKEND_PUBLIC_URL` (the Vercel `/api/*` and `/photos/*` rewrite target written by `deploy.yml`) |
+| API server (OVH VPS) | `51.255.166.43` | the `A` record of the API host; GitHub secret `VPS_HOST` |
+| Preferred host / alias host (Vercel host redirect) | **unknown** | repository variables `PREFERRED_HOST` and `ALIAS_HOST`; the redirect is emitted only when both are set |
+| Atlas web | **unknown** | repository variable `ATLAS_PUBLIC_URL`; the job is gated by `DEPLOY_ATLAS` |
+| Classic URL linked from the atlas | **unknown** | repository variable `CLASSIC_PUBLIC_URL` |
+
+`deploy/vps/.env.example` carries an example `API_DOMAIN` (the post-cutover
+host), an empty `API_DOMAIN_ALIAS` and an example `CORS_ALLOWED_ORIGINS`; they
+are placeholders for a first setup, not evidence of the production values, and
+the comment in `deploy.yml` quoting an example `BACKEND_PUBLIC_URL` is likewise
+only an example. The browser origins (and so CORS) do not change when the API
+host moves: browsers call `https://www.planotell.com/api/v1`, which Vercel
+rewrites to `BACKEND_PUBLIC_URL`.
+
+### Releases and rollback
+
+- **Release** — production is released by the platform's Release act: it merges
+  `dev` into `main` at an exact revision and tags it `vX.Y.Z`.
+- **Deploy** — `.github/workflows/deploy.yml` runs on the push to `main` (and on
+  `workflow_dispatch`). Markdown-only, `demands/**` and `.brain/**` pushes are
+  skipped by `paths-ignore`.
+- **Confirm** — the platform reads `GET /actuator/info` on the production API
+  host (see [Production hosts](#production-hosts)) and compares
+  `deployment.revision` with the released revision; the same object also carries
+  `appIdentity` (`plantpal`), `environment` and `deploymentId`
+  (`DeploymentIdentityInfoContributor`). The Deploy workflow stamps
+  `APP_REVISION` (the checked-out commit), `APP_DEPLOYMENT_ID` (the run id) and
+  `APP_ENVIRONMENT=production` on every deploy, and `deploy/vps/docker-compose.yml`
+  passes them to the backend.
+- **Rollback** — roll back by dispatching the Deploy workflow (from `main`) with
+  its `ref` input set to the previous release tag, e.g. `v1.2.0`. Only `vX.Y.Z`
+  tags are accepted; a branch name, sha or malformed value fails the run. The
+  tag is checked out, built and deployed, and `deployment.revision` reports that
+  tag's commit. The JAR-level rollback under
+  [Operating the VPS](#operating-the-vps) restores the previous backend JAR
+  without a rebuild.
+- **Migrations are forward-only** — Liquibase changesets are never rolled back.
+  Rolling back across a release that added migrations leaves the schema ahead of
+  the older code, so it needs the owner's written override.
+
 ### First-time VPS setup (runbook)
 
-1. **DNS** — add an `A` record `api.plants.moulworks.com` → the VPS IPv4 (and
+1. **DNS** — add an `A` record for `API_DOMAIN` (the API host, see
+   [Production hosts](#production-hosts)) → the VPS IPv4 (and
    `AAAA` → IPv6 if you want it). Caddy cannot get a certificate until it resolves.
 2. **Your SSH key on the VPS** (from your PC):
    `ssh-copy-id <ovh-user>@<vps-ip>` (OVH images log in as `ubuntu` or `debian`).
@@ -46,14 +101,46 @@ deploy, on its own cadence; the platform observes via `app.health`).
    the Anthropic / PlantNet / Cloudinary values.
 6. **GitHub** — secrets `VPS_HOST` (IP), `VPS_SSH_KEY` (contents of the private
    `plantpal-deploy` file), `VPS_KNOWN_HOSTS` (output of `ssh-keyscan <vps-ip>`);
-   variable `BACKEND_PUBLIC_URL=https://api.plants.moulworks.com`. `RAILWAY_TOKEN`
+   variable `BACKEND_PUBLIC_URL=https://<API_DOMAIN>`. `RAILWAY_TOKEN`
    is no longer used. Existing `VERCEL_*`, `VAPID_PUBLIC_KEY`, `SENTRY_DSN`,
    `CONTRACTS_READ_TOKEN` stay.
 7. **Deploy** — merge to `main` (or re-run the Deploy workflow). The first boot
    runs every migration on the empty database; the job waits up to 4 minutes.
-8. **Verify** — `curl https://api.plants.moulworks.com/actuator/health` = UP;
-   register/login on `https://plants.moulworks.com`; one full identification.
+8. **Verify** — `curl https://<API_DOMAIN>/actuator/health` = UP;
+   register/login on `https://www.planotell.com`; one full identification.
 9. **Decommission Railway** once verified (delete the project; nothing deploys there).
+
+### Moving the API host
+
+The API moves from `api.plants.moulworks.com` to `api.planotell.com` without
+downtime by serving both hosts for a while. `deploy/vps/Caddyfile` serves
+`API_DOMAIN` and, only when it is non-empty, `API_DOMAIN_ALIAS`; each host gets
+its own Let's Encrypt certificate. With the alias empty (the default) Caddy
+serves the single `API_DOMAIN` exactly as before. These are the owner's hand
+steps; nothing in the repository changes DNS, the server or GitHub settings.
+Do them in this order:
+
+1. **DNS first.** Add the `A` record `api.planotell.com` → `51.255.166.43` and
+   wait until it resolves (`nslookup api.planotell.com`). Do not continue before
+   that: Caddy cannot get the certificate until the name resolves, and repeated
+   failed attempts can hit Let's Encrypt rate limits.
+2. **Serve both hosts.** On the server, in `/opt/plantpal/.env`, set
+   `API_DOMAIN=api.planotell.com` and `API_DOMAIN_ALIAS=api.plants.moulworks.com`,
+   then recreate caddy so it reads the new environment (a plain `restart` keeps the
+   old one): `cd /opt/plantpal && docker compose up -d caddy`. Check
+   `curl https://api.planotell.com/actuator/health` answers `UP`. The old host
+   keeps answering too, so the Vercel rewrite and the release check never lose
+   the API.
+3. **Point the web app at the new host.** Change the GitHub repository variable
+   `BACKEND_PUBLIC_URL` to `https://api.planotell.com` and run the Deploy
+   workflow, so the Vercel `/api/*` and `/photos/*` rewrite follows. Check the web
+   app through `https://www.planotell.com/api/v1`.
+4. **Drop the alias** after a quiet period (no traffic left on the old host):
+   empty `API_DOMAIN_ALIAS` in `/opt/plantpal/.env` and run
+   `docker compose up -d caddy` again.
+5. **Release check URL.** The platform's release check URL becomes
+   `https://api.planotell.com/actuator/info`. It can be switched as soon as
+   step 2 passes; the old URL works until step 4.
 
 ### Operating the VPS
 
@@ -69,8 +156,9 @@ All from `/opt/plantpal` as `deploy`:
 
 4. **Atlas frontend (second Vercel project)** — the atlas is a whole second app
    (its own Vercel project, its own domain, the same backend). Live setup:
-   project `plants-atlas`, domain `https://plants-atlas.moulworks.com`, beside
-   the classic `plants-qvj8` / `https://plants.moulworks.com`.
+   project `plants-atlas`, beside the classic `plants-qvj8` project (production
+   web `https://www.planotell.com`). The atlas domain is **unknown from the
+   repository** (repository variable `ATLAS_PUBLIC_URL`).
    1. In the atlas Vercel project → Settings: **Root Directory empty** and
       **Ignored Build Step = `exit 0`**. Both matter — deploy.yml uploads a
       PREBUILT `dist` and a non-empty Root Directory is appended to the upload
@@ -86,13 +174,13 @@ All from `/opt/plantpal` as `deploy`:
       both apps' `environment.prod.ts`, which is what makes the login page's
       "Continue into the Atlas" checkbox and the atlas's "Open in PlantPal"
       links point at each other instead of at localhost.
-   4. Add BOTH domains to the backend's `CORS_ALLOWED_ORIGINS` in the VPS
+   4. Add BOTH frontend domains (classic and atlas) to the backend's `CORS_ALLOWED_ORIGINS` in the VPS
       `/opt/plantpal/.env` (comma-separated, no spaces) and run
       `docker compose up -d backend` — Vercel's
       rewrite proxy forwards the browser's Origin header, so Spring sees each
       frontend's own domain and 403s an unlisted one.
-   5. DNS for the subdomain: add the CNAME Vercel shows for
-      `plants-atlas.moulworks.com` at the registrar, same as the classic one.
+   5. DNS for the atlas domain: add the CNAME Vercel shows for it at the
+      registrar, same as the classic one.
    Note `VAPID_PUBLIC_KEY` is baked into BOTH apps (each carries its own push
    subscribe); unset, push is refused in words rather than breaking.
    **If a NEW Vercel project deploys with `Error: Project not found` while the
@@ -157,7 +245,7 @@ openssl req -x509 -newkey rsa:2048 -keyout self.key -out self.crt -days 365 \
 | `DB_USERNAME` / `DB_PASSWORD` | Yes | Postgres credentials |
 | `REDIS_HOST` / `REDIS_PORT` | Yes | Redis connection |
 | `JWT_SECRET` | Yes | Min 64 chars — PlantPal's own auth, unrelated to platform identity |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Yes (dev default) | Local AI — plant care planning & chat |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Yes (dev default) | Local AI — plant care planning & chat. Text only (default `hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`); there is no local vision model |
 | `PLANTNET_API_KEY` | Yes | PlantNet species identification API |
 | `GITHUB_TOKEN` / `GITHUB_BASE_URL` / `GITHUB_*_MODEL` | Yes | GitHub Models (vision identification/annotation, text) |
 | `DEEPSEEK_MODEL` | Yes | Care-plan/cure-advice model (via GitHub Models endpoint) |
@@ -165,6 +253,8 @@ openssl req -x509 -newkey rsa:2048 -keyout self.key -out self.crt -days 365 \
 | `KAFKA_BOOTSTRAP_SERVERS` | Yes | Async identification pipeline |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Yes | Web push notifications |
 | `CORS_ALLOWED_ORIGINS` | Yes | Frontend origin(s) |
+| `MAIL_TRANSPORT` / `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | Staging/prod: yes. Dev: no (`MAIL_TRANSPORT=log`) | Transactional email over SMTP (Resend: `smtp.resend.com`, user `resend`, password = API key). `MAIL_FROM` must use the verified sending domain. See `docs/transactional-email.md` |
+| `APP_PUBLIC_BASE_URL` | Staging/prod: yes (else links point at `http://localhost:4200`) | Public origin used to build links in reminder emails: the app link and `/api/v1/email/unsubscribe?token=...`. `/api/*` must be proxied to the backend on that origin (Vercel already does). No trailing path |
 
 **All of the above are held directly by PlantPal today** (Ollama, PlantNet, GitHub
 Models, Anthropic) — these are provider keys PlantPal already owned before joining
@@ -269,8 +359,8 @@ path in `backend/Dockerfile`, the `additional_contexts` path in
 
 `GET /actuator/health` — Spring Boot Actuator, public (`SecurityConfig` permits
 it unauthenticated). `GET /actuator/info` is public too and reports the running
-deployment identity (`deployment.revision` etc., `null` when not stamped — production
-does not stamp it today). Exposed endpoints: `health,info,metrics`
+deployment identity (`deployment.revision` etc., `null` when not stamped; production
+stamps it on every deploy, see [Releases and rollback](#releases-and-rollback)). Exposed endpoints: `health,info,metrics`
 (`application.yml`).
 
 ## App descriptor (`app.yaml`)
@@ -304,6 +394,36 @@ A start that reuses the environment already running for the same revision record
 idempotency key as an alias, so `review stop` under the newer key stops the running
 environment instead of exiting 4 (`review_environment_not_found`).
 
+## SonarQube quality gate (D112)
+
+The `sonar-gate` job of `.github/workflows/ci.yml` runs on every pull request whose base is `dev`
+or an epic branch (`epic/**`), after `Backend CI` and `Frontend CI` pass. It scans the PR merge ref
+on the self-hosted runner and fails the job when the SonarQube quality gate fails (new-code
+conditions). Fork PRs never reach the self-hosted runner and fail by design.
+
+- **Why epics too:** a change that would fail the gate is caught on the task PR into the epic,
+  not later on the epic PR into `dev`.
+- **Scans are serialized** (one `sonar-gate` concurrency group: Community Edition keeps a single
+  analysis history), so PRs into epic branches queue behind PRs into `dev` and each other and wait
+  their turn.
+- **Forge setting (owner):** the check is only enforced on GitHub when `sonar-gate` is a required
+  status check in the branch rules; add it to the `epic/**` rule as well as `dev`.
+
+## Secret scanning (required check)
+
+The `Secret Scanning` workflow (`.github/workflows/secret-scan.yml`, gitleaks) has one job,
+`Detect secrets`. It runs on every push and on every pull request into `dev`, `main` and
+`epic/**`, and it is a **required check** (`app.yaml` `delivery.requiredChecks`). Do not rename
+the job: the name is the check name.
+
+- **A finding is real until proven otherwise.** If it is a real secret, rotate it first (the
+  value stays in git history), then remove it.
+- **Allowlisting a fixture** that only looks like a secret: add the exact finding fingerprint
+  (`<commit>:<file>:<rule>:<line>`, printed by `gitleaks detect -v`) to `.gitleaksignore`, with a
+  comment saying why it is not a credential. Never allowlist a directory or a whole rule.
+- **Forge setting (owner):** the check is only enforced on GitHub when `Detect secrets` is a
+  required status check in the branch rules for `dev`, `main` and `epic/**`.
+
 ## Security posture
 
 - JWT-authenticated REST API — PlantPal's own auth, entirely unaffected by the
@@ -313,3 +433,16 @@ environment instead of exiting 4 (`review_environment_not_found`).
   reads.
 - No platform-issued credentials are consumed or produced by PlantPal in this
   chunk.
+
+## Host routing and preferred host (PLA-73)
+
+The production build prerenders `/en/` and `/fr/`; every other URL is either a known client route
+(served the client-only shell `index.csr.html`) or a real 404 (`404.html`). The route list lives in
+`frontend/src/app/client-routes.ts` and must match `frontend/nginx/routes.inc`, `frontend/ngsw-config.json`
+and the `vercel.json` heredoc in `.github/workflows/deploy.yml` (`client-routes.spec.ts` checks all four).
+
+- nginx images: env `PREFERRED_HOST` and `HOST_REDIRECT_FROM` (the one alias to redirect); the defaults leave
+  the redirect inert. Dev delivery sets them from `DEV_PREFERRED_HOST` / `DEV_HOST_ALIAS`.
+- Vercel: optional repository variables `PREFERRED_HOST` and `ALIAS_HOST`; the redirect is emitted only when both are set.
+- Check against a built container: `HOST_RULES_BASE_URL=http://localhost:<port> npx playwright test crawlable-routes`
+  (add `HOST_RULES_ALIAS` / `HOST_RULES_PREFERRED` for the redirect cases).

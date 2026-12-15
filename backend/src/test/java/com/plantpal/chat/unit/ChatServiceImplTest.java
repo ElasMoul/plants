@@ -415,7 +415,7 @@ class ChatServiceImplTest {
       io.platform.contracts.aigateway.AiResponse response =
           new io.platform.contracts.aigateway.AiResponse();
       response.setResult(result);
-      response.setModel("gemma3:4b");
+      response.setModel("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
       response.setProvider("ollama");
       response.setTokensIn(1);
       response.setTokensOut(1);
@@ -427,7 +427,8 @@ class ChatServiceImplTest {
     @DisplayName("chat() should route through GatewayClient when the flag is on")
     void chatShouldRouteThroughGateway() {
       enableGateway();
-      when(ollamaClient.getModel()).thenReturn("gemma3:4b");
+      when(ollamaClient.getModel())
+          .thenReturn("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
       when(gatewayClient.request(any())).thenReturn(gatewayResponse("Your Monstera looks happy!"));
 
       ChatResponse response = chatService.chat(request("How is my Monstera doing?"), USER_ID);
@@ -439,7 +440,8 @@ class ChatServiceImplTest {
       verify(gatewayClient).request(captor.capture());
       io.platform.contracts.aigateway.AiRequest sent = captor.getValue();
       assertThat(sent.getAppId()).isEqualTo("plantpal");
-      assertThat(sent.getModelHint()).isEqualTo("gemma3:4b");
+      assertThat(sent.getModelHint())
+          .isEqualTo("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
       assertThat(sent.getPrompt()).contains("How is my Monstera doing?");
       assertThat((String) sent.getContext().get("systemPrompt")).contains("You are PlantPal");
     }
@@ -450,7 +452,8 @@ class ChatServiceImplTest {
             + " (buffered gateway, no SSE passthrough yet)")
     void chatStreamShouldCallOnTokenOnceThroughGateway() {
       enableGateway();
-      when(ollamaClient.getModel()).thenReturn("gemma3:4b");
+      when(ollamaClient.getModel())
+          .thenReturn("hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M");
       when(gatewayClient.request(any())).thenReturn(gatewayResponse("Water it once a week."));
 
       List<String> tokens = new java.util.ArrayList<>();

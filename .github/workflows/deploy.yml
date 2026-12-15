@@ -9,23 +9,80 @@ on:
       - 'demands/**'
       - '.brain/**'
       - '**/*.md'
+    # Deliberately no `tags:` filter: pushing a release tag triggers nothing.
+    # The platform tags right after the merge to main, and that merge push
+    # already deploys.
   workflow_dispatch:
+    inputs:
+      ref:
+        description: >-
+          Release tag to redeploy (rollback), e.g. v1.2.0. Only vX.Y.Z tags are
+          accepted; branches and shas are refused. Leave empty to deploy the
+          selected branch, which must be main.
+        type: string
+        required: false
+        default: ''
 
-# Belt-and-suspenders guard — only runs on main
-# (the `on.push.branches` filter above is the primary control;
-# this env check makes the intent explicit in the job log)
+# Production deploys never overlap. A second run waits (one pending run is kept
+# per group) and a run in progress is never cancelled.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
 jobs:
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Guard — decides whether this run may deploy at all.
+  #   push to main                           -> allowed
+  #   dispatch, no ref, from refs/heads/main -> allowed
+  #   dispatch, ref = vX.Y.Z                 -> allowed (that tag is checked out)
+  #   dispatch, any other ref                -> fails loudly
+  #   dispatch, no ref, not from main        -> skipped silently (as before)
+  # Values reach the script through env, never through inline ${{ }}.
+  # ─────────────────────────────────────────────────────────────────────────────
+  guard:
+    name: Guard (main or release tag)
+    runs-on: ubuntu-latest
+    outputs:
+      allowed: ${{ steps.decide.outputs.allowed }}
+
+    steps:
+      - name: Decide
+        id: decide
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+          WORKFLOW_REF: ${{ github.ref }}
+        run: |
+          TAG_PATTERN='^v[0-9]+[.][0-9]+[.][0-9]+$'
+          if [ -n "$INPUT_REF" ]; then
+            if [[ "$INPUT_REF" =~ $TAG_PATTERN ]]; then
+              echo "allowed=true" >> "$GITHUB_OUTPUT"
+              echo "Redeploying release tag $INPUT_REF"
+            else
+              echo "allowed=false" >> "$GITHUB_OUTPUT"
+              echo "::error::ref must be a release tag like v1.2.0 (a branch name, sha or malformed value is refused)"
+              exit 1
+            fi
+          elif [ "$WORKFLOW_REF" = "refs/heads/main" ]; then
+            echo "allowed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "allowed=false" >> "$GITHUB_OUTPUT"
+            echo "Not main and no release tag given; nothing to deploy."
+          fi
+
   # ─────────────────────────────────────────────────────────────────────────────
   # Build artifacts first — tests already passed in CI so we skip them here
   # ─────────────────────────────────────────────────────────────────────────────
   build-backend:
     name: Build backend JAR
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    needs: guard
+    if: needs.guard.outputs.allowed == 'true'
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref != '' && format('refs/tags/{0}', inputs.ref) || github.sha }}
 
       - name: Set up Java 21
         uses: actions/setup-java@v5
@@ -68,11 +125,14 @@ jobs:
   build-frontend:
     name: Build frontend
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    needs: guard
+    if: needs.guard.outputs.allowed == 'true'
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref != '' && format('refs/tags/{0}', inputs.ref) || github.sha }}
 
       - name: Set up Node 20
         uses: actions/setup-node@v6
@@ -145,6 +205,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref != '' && format('refs/tags/{0}', inputs.ref) || github.sha }}
+
+      # The commit actually checked out: github.sha on a push, the tag's commit on a
+      # workflow_dispatch rollback (ref=vX.Y.Z). Reported as deployment.revision.
+      - name: Resolve deployed revision
+        id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Download JAR
         uses: actions/download-artifact@v8
@@ -178,8 +246,13 @@ jobs:
       - name: Restart stack and wait for healthy backend
         env:
           TARGET: deploy@${{ secrets.VPS_HOST }}
+          # Non-secret deployment identity; deploy/vps/docker-compose.yml passes these to
+          # the backend, which reports them on /actuator/info (deployment.*).
+          APP_REVISION: ${{ steps.revision.outputs.sha }}
+          APP_DEPLOYMENT_ID: ${{ github.run_id }}
+          APP_ENVIRONMENT: production
         run: |
-          ssh "$TARGET" 'bash -s' <<'REMOTE'
+          ssh "$TARGET" "export APP_REVISION='$APP_REVISION' APP_DEPLOYMENT_ID='$APP_DEPLOYMENT_ID' APP_ENVIRONMENT='$APP_ENVIRONMENT'; bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/plantpal
           [ -f backend/app.jar ] && cp backend/app.jar backend/app.jar.prev
@@ -219,23 +292,39 @@ jobs:
       # only works if /api/* is rewritten to the VPS backend. BACKEND_PUBLIC_URL is a
       # repository *variable* (Settings → Variables), e.g. https://api.plants.moulworks.com —
       # no trailing slash. The second rewrite is the SPA fallback for client-side routes.
-      - name: Write vercel.json (API proxy + SPA fallback)
+      # PLA-73: filesystem routes win (prerendered /en/ and /fr/, assets, robots.txt, sitemap.xml);
+      # only the known client routes (CLIENT_ROUTE_PREFIXES in frontend/src/app/client-routes.ts,
+      # kept in step by client-routes.spec.ts) fall back to the client-only shell; every other path
+      # gets the static 404 page with a real 404 status. PREFERRED_HOST (+ optional ALIAS_HOST) is a
+      # repository *variable*: when PREFERRED_HOST is unset no host redirect is emitted.
+      - name: Write vercel.json (API proxy, route allowlist, host redirect, 404)
         env:
           BACKEND_PUBLIC_URL: ${{ vars.BACKEND_PUBLIC_URL }}
+          PREFERRED_HOST: ${{ vars.PREFERRED_HOST }}
+          ALIAS_HOST: ${{ vars.ALIAS_HOST }}
         run: |
           test -n "$BACKEND_PUBLIC_URL" || { echo "::error::BACKEND_PUBLIC_URL repository variable is not set"; exit 1; }
+          HOST_REDIRECT=""
+          if [ -n "$PREFERRED_HOST" ] && [ -n "$ALIAS_HOST" ]; then
+            HOST_REDIRECT='{ "src": "/(.*)", "has": [{ "type": "host", "value": "'"$ALIAS_HOST"'" }], "status": 301, "headers": { "Location": "https://'"$PREFERRED_HOST"'/$1" } },'
+          fi
           cat > frontend/dist/plantpal/vercel.json <<EOF
           {
             "version": 2,
             "builds": [{ "src": "**/*", "use": "@vercel/static" }],
             "routes": [
+              ${HOST_REDIRECT}
               { "src": "/api/(.*)", "dest": "${BACKEND_PUBLIC_URL}/api/\$1" },
               { "src": "/photos/(.*)", "dest": "${BACKEND_PUBLIC_URL}/photos/\$1" },
+              { "src": "/(en|fr)", "status": 301, "headers": { "Location": "/\$1/" } },
               { "handle": "filesystem" },
-              { "src": "/(.*)", "dest": "/index.html" }
+              { "src": "/", "dest": "/index.csr.html" },
+              { "src": "/(admin|chat|dashboard|garden|home|identify|login|plans|plants|preferences|register|reminders|treatment|treatment-plans|voice-test)(/.*)?", "dest": "/index.csr.html" },
+              { "src": "/(.*)", "status": 404, "dest": "/404.html" }
             ]
           }
           EOF
+          python3 -c "import json; json.load(open('frontend/dist/plantpal/vercel.json'))"
           cat frontend/dist/plantpal/vercel.json
 
       - name: Deploy to Vercel
@@ -256,8 +345,8 @@ jobs:
   deploy-atlas:
     name: Deploy atlas (Vercel)
     runs-on: ubuntu-latest
-    needs: build-frontend
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ATLAS == 'true'
+    needs: [guard, build-frontend]
+    if: needs.guard.outputs.allowed == 'true' && vars.DEPLOY_ATLAS == 'true'
 
     steps:
       - name: Download atlas dist

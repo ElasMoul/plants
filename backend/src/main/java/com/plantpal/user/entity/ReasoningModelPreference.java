@@ -4,14 +4,19 @@ public enum ReasoningModelPreference {
   DEEPSEEK_R1,
   GITHUB_O4_MINI,
   GITHUB_GPT41_MINI,
-  OLLAMA_GEMMA3,
+  OLLAMA_QWEN4,
   ANTHROPIC_CLAUDE,
   DEEPSEEK_FLASH,
 
   /**
-   * @deprecated superseded by {@link #OLLAMA_GEMMA3} (Ollama's recommended local model moved from
-   *     llava-phi3 to gemma3). Kept so rows persisted before this change still parse; routing
-   *     treats it identically to {@link #OLLAMA_GEMMA3}.
+   * @deprecated retired local model name. Kept so older stored values and clients still parse;
+   *     routing treats it identically to {@link #OLLAMA_QWEN4}.
+   */
+  @Deprecated
+  OLLAMA_GEMMA3,
+
+  /**
+   * @deprecated retired local model name, treated identically to {@link #OLLAMA_QWEN4}.
    */
   @Deprecated
   OLLAMA_LLAVA

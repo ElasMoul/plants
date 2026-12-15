@@ -11,7 +11,7 @@ const grower = {
   businessTier: false,
   createdAt: "2026-07-15T10:00:00Z",
   visionModel: "ANTHROPIC_CLAUDE",
-  reasoningModel: "OLLAMA_GEMMA3",
+  reasoningModel: "OLLAMA_QWEN4",
   version: 0,
   maxPlants: 100,
   dailyScanLimit: 20,
@@ -30,13 +30,12 @@ const catalog = [
   "VISION:ANTHROPIC_CLAUDE",
   "VISION:GITHUB_GPT4O",
   "VISION:GITHUB_GPT41",
-  "VISION:OLLAMA_GEMMA3",
   "VISION:PLANTNET",
   "REASONING:ANTHROPIC_CLAUDE",
   "REASONING:DEEPSEEK_R1",
   "REASONING:GITHUB_GPT41_MINI",
   "REASONING:GITHUB_O4_MINI",
-  "REASONING:OLLAMA_GEMMA3",
+  "REASONING:OLLAMA_QWEN4",
 ];
 
 async function setup(page: Page, administrator = true) {

@@ -22,7 +22,6 @@ const VISION_OPTIONS: ModelOption<VisionModelPreference>[] = [
   { value: 'GITHUB_GPT41',     label: translate('Frontier'),  intent: 'GPT-4.1',         icon: 'auto_awesome', tooltip: translate('Latest GPT vision model — same free-tier quota as GPT-4o') },
   { value: 'DEEPSEEK_FLASH', label: translate('Fast'), intent: 'DeepSeek V4.1 Flash', icon: 'bolt', tooltip: translate('Native DeepSeek API — requires a server API key') },
   { value: 'ANTHROPIC_CLAUDE', label: translate('Specialist'),intent: 'Claude',          icon: 'diamond',    tooltip: translate('Anthropic Claude — strong reasoning about visible health issues') },
-  { value: 'OLLAMA_GEMMA3',    label: translate('Offline'),   intent: 'Ollama (gemma3)', icon: 'computer',   tooltip: translate('Fully local — no API quota, needs Ollama running') },
   { value: 'PLANTNET',         label: translate('Balanced'),  intent: 'PlantNet',        icon: 'eco',        tooltip: translate('Plant-only identification, no health/care plan') },
 ];
 
@@ -32,7 +31,7 @@ const REASONING_OPTIONS: ModelOption<ReasoningModelPreference>[] = [
   { value: 'GITHUB_O4_MINI',    label: translate('Frontier'),  intent: 'o4-mini',         icon: 'auto_awesome', tooltip: translate('Latest reasoning-tuned model — same free-tier quota') },
   { value: 'DEEPSEEK_FLASH', label: translate('Fast'), intent: 'DeepSeek V4.1 Flash', icon: 'bolt', tooltip: translate('Native DeepSeek API — requires a server API key') },
   { value: 'ANTHROPIC_CLAUDE',  label: translate('Specialist'),intent: 'Claude',          icon: 'diamond',      tooltip: translate('Anthropic Claude — strong plain-English explanations') },
-  { value: 'OLLAMA_GEMMA3',     label: translate('Offline'),   intent: 'Ollama (gemma3)', icon: 'computer',     tooltip: translate('Fully local — no API quota, needs Ollama running') },
+  { value: 'OLLAMA_QWEN4',      label: translate('Offline'),   intent: 'Ollama (Qwen 4)', icon: 'computer',     tooltip: translate('Fully local — no API quota, needs Ollama running') },
 ];
 
 @Component({

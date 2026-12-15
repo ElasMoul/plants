@@ -170,7 +170,7 @@ Official references: [vision](https://api-docs.deepseek.com/guides/vision/) and
 ## Local preview handoff — 2026-09-22
 
 The existing local administrator account (ID 3, formerly `a@a.a`) now signs in as
-`admin@plantpal.com`, with its password and garden preserved. The change was recorded
+`admin@planotell.com` (renamed from the previous product address by migration 050), with its password and garden preserved. The change was recorded
 in admin activity. This is local database provisioning, not a role grant for everyone
 who registers that email on another installation. Use the bootstrap process above on
 other installations. The old email no longer signs in; old JWTs require a fresh login.
@@ -213,3 +213,7 @@ and eight admin PostgreSQL integration tests passed after the viewer addition.
 Classic production build, admin ESLint, and nine Chromium administration journeys
 passed, including modal photo/history, mobile overflow, error retry, axe accessibility,
 Escape and focus restoration. `screenshots/admin-plant-modal.png` uses fixture data.
+
+## Identification feedback (PLA-102)
+
+The overview shows how many scans users marked right, wrong or not sure in a chosen period (`GET /api/v1/admin/identification-verdicts?from=YYYY-MM-DD&to=YYYY-MM-DD`, inclusive UTC days, counted by the date of each scan's latest verdict). Administrators only; other roles get 403.

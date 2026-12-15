@@ -11,8 +11,8 @@ import com.plantpal.user.entity.AiModelPreference;
 public interface SpeciesEnrichmentService {
 
   /**
-   * @param preference the triggering user's chosen AI model — OLLAMA_LLAVA/OLLAMA_GEMMA3 routes
-   *     through the local Ollama text completion; every other preference uses DeepSeekClient.
+   * @param preference the triggering user's chosen AI model — OLLAMA_LLAVA routes through the local
+   *     Ollama text completion; every other preference uses DeepSeekClient.
    */
   void enrich(Long speciesId, AiModelPreference preference);
 }

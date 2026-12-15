@@ -119,4 +119,13 @@
     <include file="db/changelog/migrations/039_section_versions.sql"/>
     <include file="db/changelog/migrations/040_scan_content_language.sql"/>
     <include file="db/changelog/migrations/041_identification_date_taken.sql"/>
+    <include file="db/changelog/migrations/042_strip_photo_gps.xml"/>
+    <include file="db/changelog/migrations/043_placement_light_region.sql"/>
+    <include file="db/changelog/migrations/044_identification_verdict.sql"/>
+    <include file="db/changelog/migrations/045_plant_groups.sql"/>
+    <include file="db/changelog/migrations/046_plant_journal_events.sql"/>
+    <include file="db/changelog/migrations/047_email_outbox.sql"/>
+    <include file="db/changelog/migrations/048_reminder_preferences.sql"/>
+    <include file="db/changelog/migrations/049_local_model_qwen4.sql"/>
+    <include file="db/changelog/migrations/050_admin_email_planotell.sql"/>
 </databaseChangeLog>

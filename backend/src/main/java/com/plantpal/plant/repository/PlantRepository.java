@@ -14,10 +14,20 @@ public interface PlantRepository extends JpaRepository<Plant, Long> {
 
   Optional<Plant> findByIdAndUserId(Long id, Long userId);
 
+  /** Every plant of one user, any status, id-ordered so internal paging is stable (export). */
+  Page<Plant> findByUserIdOrderByIdAsc(Long userId, Pageable pageable);
+
   Page<Plant> findAllByUserIdAndStatus(Long userId, PlantStatus status, Pageable pageable);
 
   Page<Plant> findAllByUserIdAndSpeciesIdAndStatus(
       Long userId, Long speciesId, PlantStatus status, Pageable pageable);
+
+  Page<Plant> findAllByUserIdAndGroupIdAndStatus(
+      Long userId, Long groupId, PlantStatus status, Pageable pageable);
+
+  List<Plant> findAllByUserIdAndGroupIdAndStatus(Long userId, Long groupId, PlantStatus status);
+
+  long countByUserIdAndGroupIdAndStatus(Long userId, Long groupId, PlantStatus status);
 
   Optional<Plant> findByIdAndUserIdAndStatus(Long id, Long userId, PlantStatus status);
 
