@@ -10,7 +10,10 @@
 	}
 }
 
-{$API_DOMAIN} {
+# API_DOMAIN_ALIAS is an optional second host (used while moving the API to a new
+# hostname, see DEPLOYMENT.md "Moving the API host"). Empty or unset, the address
+# list is just API_DOMAIN. Each host gets its own certificate.
+{$API_DOMAIN} {$API_DOMAIN_ALIAS:} {
 	encode gzip
 	reverse_proxy backend:8080
 }
