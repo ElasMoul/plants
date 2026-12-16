@@ -217,3 +217,14 @@ Escape and focus restoration. `screenshots/admin-plant-modal.png` uses fixture d
 ## Identification feedback (PLA-102)
 
 The overview shows how many scans users marked right, wrong or not sure in a chosen period (`GET /api/v1/admin/identification-verdicts?from=YYYY-MM-DD&to=YYYY-MM-DD`, inclusive UTC days, counted by the date of each scan's latest verdict). Administrators only; other roles get 403.
+
+## Diagnostic test error (PLA-155)
+
+Proves that a server error reaches Sentry and alerting. Classic admin overview only.
+
+- `POST /api/v1/admin/diagnostics/error`, body optional `{"tag": "..."}`. The tag is trimmed and must be 1-64 letters, digits or dashes; anything else (or no tag) becomes `manual`.
+- Always fails on purpose: `DiagnosticTestException` -> logged once at ERROR by `GlobalExceptionHandler` -> HTTP 500, `ApiResponse` error body `{success:false, message:"Diagnostic test error <tag> at <ISO time>", errorCode:500, correlationId}`; no stack trace in the body. The `correlationId` is the error id the page shows.
+- 5 calls per minute per administrator (Bucket4j `BoundedBucketStore`); the sixth gets 429 with `Retry-After`.
+- Admins only (401 anonymous, 403 otherwise). No data is written.
+- UI: overview page, "Check error reporting" card, "Raise test error" then "Confirm".
+

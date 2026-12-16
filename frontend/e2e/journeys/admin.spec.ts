@@ -481,3 +481,40 @@ test("plant viewer shows photo and completed treatments, handles errors and rest
     dialog.getByRole("heading", { name: "Leaf spot" }),
   ).toBeVisible();
 });
+
+test("test error button is on the overview only and shows the returned id and message", async ({
+  page,
+}) => {
+  await setup(page);
+  let calls = 0;
+  await page.route("**/api/v1/admin/diagnostics/error", async (route) => {
+    calls += 1;
+    await route.fulfill({
+      status: 500,
+      json: {
+        success: false,
+        errorCode: 500,
+        correlationId: "e2e-corr-1",
+        message: "Diagnostic test error manual at 2026-12-16T10:00:00Z",
+      },
+    });
+  });
+  const raise = page.getByRole("button", {
+    name: "Raise test error",
+    exact: true,
+  });
+  for (const path of ["/admin/users", "/admin/ai", "/admin/activity"]) {
+    await page.goto(path);
+    await expect(page.locator(".console")).toBeVisible();
+    await expect(raise).toHaveCount(0);
+  }
+  await page.goto("/admin");
+  await raise.click();
+  expect(calls).toBe(0);
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.getByTestId("diagnostic-id")).toHaveText("e2e-corr-1");
+  await expect(page.getByTestId("diagnostic-message")).toContainText(
+    "Diagnostic test error manual at",
+  );
+  expect(calls).toBe(1);
+});
