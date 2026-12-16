@@ -25,3 +25,6 @@ tools/dev-delivery/__pycache__/
 .claude/*
 .Codex/*
 PROGRESS.md
+
+# PlantNet evaluation script output (PLA-19)
+tools/plantnet-eval/out/
