@@ -11,6 +11,7 @@ import io.github.bucket4j.ConsumptionProbe;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,10 +28,14 @@ public class AdminDiagnosticsController {
 
   static final String DEFAULT_TAG = "manual";
   public static final int CALLS_PER_MINUTE = 5;
-  private static final int MAX_TRACKED_ADMINS = 1000;
   private static final Pattern VALID_TAG = Pattern.compile("[A-Za-z0-9-]{1,64}");
 
-  private final BoundedBucketStore buckets = new BoundedBucketStore(MAX_TRACKED_ADMINS);
+  private final BoundedBucketStore buckets;
+
+  public AdminDiagnosticsController(
+      @Qualifier("diagnosticsBucketStore") BoundedBucketStore buckets) {
+    this.buckets = buckets;
+  }
 
   /**
    * Always answers with an error: a {@link DiagnosticTestException} (500) or a rate limit (429).

@@ -255,12 +255,12 @@
                 </button>
               }
               @if (diagResult; as result) {
-                <p role="status" data-testid="diagnostic-result">
+                <output data-testid="diagnostic-result">
                   <strong>{{ "Error id" | t }}:</strong>
                   <code data-testid="diagnostic-id">{{ result.errorId }}</code
                   ><br />
                   <span data-testid="diagnostic-message">{{ result.message }}</span>
-                </p>
+                </output>
               }
             </div>
           </article>

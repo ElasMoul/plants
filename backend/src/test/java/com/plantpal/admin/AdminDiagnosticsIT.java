@@ -101,10 +101,10 @@ class AdminDiagnosticsIT extends AbstractIntegrationTest {
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
     Map<String, Object> body = parse(response.getBody());
-    assertThat(body.get("success")).isEqualTo(false);
+    assertThat(body).containsEntry("success", false);
     assertThat((String) body.get("message"))
         .matches("Diagnostic test error smoke-1 at \\d{4}-\\d{2}-\\d{2}T[\\d:.]+Z");
-    assertThat(body.get("errorCode")).isEqualTo(500);
+    assertThat(body).containsEntry("errorCode", 500);
     String correlationId = (String) body.get("correlationId");
     assertThat(correlationId).isNotBlank();
     assertThat(response.getBody())
