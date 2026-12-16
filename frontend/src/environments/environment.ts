@@ -5,6 +5,8 @@ export const environment = {
   vapidPublicKey: '',
   // Sentry DSN — empty string disables Sentry (default in dev)
   sentryDsn: '',
+  // Full commit SHA this bundle is built from; deploy.yml stamps it. Empty = no release.
+  sentryRelease: '',
   // Where the Atlas (Rhizome) frontend is served — the login page's "Atlas"
   // checkbox redirects here after sign-in (dev: ng serve atlas).
   atlasUrl: 'http://localhost:4300',

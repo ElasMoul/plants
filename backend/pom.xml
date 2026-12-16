@@ -196,6 +196,14 @@
             <artifactId>sentry-spring-boot-starter-jakarta</artifactId>
             <version>8.47.0</version>
         </dependency>
+        <!-- The starter does not bring the logback integration: without sentry-logback its
+             SentryLogbackAppenderAutoConfiguration is inactive and ERROR log lines never reach
+             Sentry (PLA-152). Keep the version in lockstep with the starter. -->
+        <dependency>
+            <groupId>io.sentry</groupId>
+            <artifactId>sentry-logback</artifactId>
+            <version>8.47.0</version>
+        </dependency>
 
         <!-- ── Observability – JSON console logging (staging/prod) ────────── -->
         <!-- Structured JSON encoder for logback-spring.xml's staging/prod profile block;
