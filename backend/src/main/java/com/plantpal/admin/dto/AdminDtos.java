@@ -70,4 +70,6 @@ public final class AdminDtos {
   public record Day(String date, long completed, long failed, long pending) {}
 
   public record VerdictCounts(long right, long wrong, long unsure) {}
+
+  public record DiagnosticErrorRequest(String tag) {}
 }
