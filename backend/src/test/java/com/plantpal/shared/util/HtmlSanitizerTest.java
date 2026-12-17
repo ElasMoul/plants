@@ -38,8 +38,8 @@ class HtmlSanitizerTest {
         .doesNotContain(">")
         .doesNotContain("<noscript")
         .doesNotContain("<img")
-        .doesNotContain("onerror=");
-    assertThat(result).contains("Fern");
+        .doesNotContain("onerror=")
+        .contains("Fern");
   }
 
   @Test
@@ -48,8 +48,12 @@ class HtmlSanitizerTest {
     String result =
         HtmlSanitizer.sanitize("Before<style>*{background:url(javascript:alert(1))}</style>After");
 
-    assertThat(result).doesNotContain("<").doesNotContain(">").doesNotContain("javascript:");
-    assertThat(result).contains("Before").contains("After");
+    assertThat(result)
+        .doesNotContain("<")
+        .doesNotContain(">")
+        .doesNotContain("javascript:")
+        .contains("Before")
+        .contains("After");
   }
 
   @Test
