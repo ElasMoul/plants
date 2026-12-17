@@ -27,6 +27,36 @@ class HtmlSanitizerTest {
   }
 
   @Test
+  @DisplayName("neutralizes a <noscript> breakout payload (GHSA-g9gq-3pfx-2gw2)")
+  void stripsNoscriptBreakoutPayload() {
+    String result =
+        HtmlSanitizer.sanitize(
+            "<noscript><p title=\"</noscript><img src=x onerror=alert(1)>\">Fern");
+
+    assertThat(result)
+        .doesNotContain("<")
+        .doesNotContain(">")
+        .doesNotContain("<noscript")
+        .doesNotContain("<img")
+        .doesNotContain("onerror=")
+        .contains("Fern");
+  }
+
+  @Test
+  @DisplayName("neutralizes a <style> payload and keeps the surrounding text")
+  void stripsStylePayload() {
+    String result =
+        HtmlSanitizer.sanitize("Before<style>*{background:url(javascript:alert(1))}</style>After");
+
+    assertThat(result)
+        .doesNotContain("<")
+        .doesNotContain(">")
+        .doesNotContain("javascript:")
+        .contains("Before")
+        .contains("After");
+  }
+
+  @Test
   @DisplayName("preserves plain text unchanged")
   void preservesPlainText() {
     String plain = "My Monstera deliciosa, watered every 7 days.";
