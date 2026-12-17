@@ -212,6 +212,58 @@
             }
             </div>
           </article>
+          <article class="panel verdict-panel" data-testid="diagnostic-test-error">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">{{ "Diagnostics" | t }}</p>
+                <h2>{{ "Check error reporting" | t }}</h2>
+              </div>
+            </div>
+            <div class="verdict-body">
+              <p>{{ "Raises a labelled test error on the server, to confirm that errors reach monitoring and alerts. No data is changed." | t }}</p>
+              @if (diagConfirming) {
+                <div class="confirm-box" role="alert">
+                  <h3>{{ "Raise a test error?" | t }}</h3>
+                  <p>{{ "The server will log one error and answer with HTTP 500. Alerts may fire." | t }}</p>
+                  <div class="button-row">
+                    <button
+                      class="button primary"
+                      type="button"
+                      data-testid="diagnostic-confirm"
+                      (click)="raiseTestError()"
+                    >
+                      {{ "Confirm" | t }}</button
+                    ><button
+                      class="button secondary"
+                      type="button"
+                      data-testid="diagnostic-cancel"
+                      (click)="cancelTestError()"
+                    >
+                      {{ "Cancel" | t }}
+                    </button>
+                  </div>
+                </div>
+              } @else {
+                <button
+                  class="button secondary"
+                  type="button"
+                  data-testid="diagnostic-raise"
+                  [disabled]="diagRunning"
+                  (click)="requestTestError()"
+                >
+                  {{ diagRunning ? ("Raising…" | t) : ("Raise test error" | t) }}
+                </button>
+              }
+              @if (diagResult; as result) {
+                <output data-testid="diagnostic-result">
+                  <strong>{{ "Error id" | t }}:</strong>
+                  <code data-testid="diagnostic-id">{{ result.errorId }}</code
+                  ><br />
+                  <span data-testid="diagnostic-message">{{ result.message }}</span>
+                </output>
+              }
+            </div>
+          </article>
           <div class="overview-grid">
             <article class="panel chart-panel">
               <div class="panel-heading">

@@ -80,6 +80,11 @@ export interface AdminVerdictCounts {
   unsure: number;
 }
 
+export interface AdminDiagnosticResult {
+  errorId: string;
+  message: string;
+}
+
 @Injectable({ providedIn: "root" })
 export class AdminService {
   private readonly http = inject(HttpClient);
@@ -175,6 +180,13 @@ export class AdminService {
     return this.get<AdminPage<AdminActivity>>(
       "activity",
       new HttpParams().set("page", page).set("size", 12),
+    );
+  }
+  /** The route always answers with an error; callers read it from the error response. */
+  raiseTestError(tag?: string) {
+    return this.http.post<ApiResponse<never>>(
+      `${this.base}/admin/diagnostics/error`,
+      tag ? { tag } : {},
     );
   }
   private get<T>(path: string, params = new HttpParams()) {

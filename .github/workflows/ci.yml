@@ -62,14 +62,65 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      #- name: Trivy vulnerability scan
-      #  uses: aquasecurity/trivy-action@master
-      #  with:
-      #    scan-type: fs
-      #    scan-ref: backend
-      #    severity: CRITICAL,HIGH
-      #    exit-code: '1'
-      #    format: table
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Trivy vulnerability scan (PLA-154) — filesystem scan of the backend (Maven) and
+  # frontend (npm) manifests, vulnerabilities only (gitleaks covers secrets).
+  # HIGH findings are printed in the log and never fail the job; CRITICAL findings
+  # fail it. The HIGH steps run first so their tables always print, and the CRITICAL
+  # steps run even when an earlier scan step failed so one run reports every verdict.
+  # The backend image is built on the VPS by deploy.yml, not on a runner, so there is
+  # no image scan here.
+  # ─────────────────────────────────────────────────────────────────────────────
+  trivy-scan:
+    name: Trivy Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Trivy HIGH report (backend)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: backend
+          scanners: vuln
+          severity: HIGH
+          format: table
+          exit-code: '0'
+
+      - name: Trivy HIGH report (frontend)
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: frontend
+          scanners: vuln
+          severity: HIGH
+          format: table
+          exit-code: '0'
+
+      - name: Trivy CRITICAL gate (backend)
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: backend
+          scanners: vuln
+          severity: CRITICAL
+          format: table
+          exit-code: '1'
+
+      - name: Trivy CRITICAL gate (frontend)
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: frontend
+          scanners: vuln
+          severity: CRITICAL
+          format: table
+          exit-code: '1'
 
   # ─────────────────────────────────────────────────────────────────────────────
   # Frontend — Node 20 (Angular 20), builds both apps + engine typecheck

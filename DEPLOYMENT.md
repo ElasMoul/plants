@@ -70,6 +70,11 @@ rewrites to `BACKEND_PUBLIC_URL`.
   `APP_REVISION` (the checked-out commit), `APP_DEPLOYMENT_ID` (the run id) and
   `APP_ENVIRONMENT=production` on every deploy, and `deploy/vps/docker-compose.yml`
   passes them to the backend.
+- **Sentry** — with `SENTRY_DSN` set in the server `.env` (and the `SENTRY_DSN` repository
+  secret for the classic frontend build), backend events carry `APP_REVISION` as `release`
+  and `APP_ENVIRONMENT` as `environment` (falling back to `SPRING_PROFILES_ACTIVE`, then `dev`);
+  the classic frontend is stamped with the same commit SHA at build time. An empty DSN keeps
+  Sentry off; an empty `APP_REVISION` means events carry no release.
 - **Rollback** — roll back by dispatching the Deploy workflow (from `main`) with
   its `ref` input set to the previous release tag, e.g. `v1.2.0`. Only `vX.Y.Z`
   tags are accepted; a branch name, sha or malformed value fails the run. The

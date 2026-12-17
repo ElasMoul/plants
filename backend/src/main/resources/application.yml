@@ -133,7 +133,15 @@ app:
 sentry:
   dsn: ${SENTRY_DSN:}
   traces-sample-rate: 0.1
-  environment: ${SPRING_PROFILES_ACTIVE:dev}
+  # Same full commit SHA /actuator/info reports as deployment.revision (APP_REVISION).
+  # Empty means no release - never a made-up value.
+  release: ${APP_REVISION:}
+  environment: ${APP_ENVIRONMENT:${SPRING_PROFILES_ACTIVE:dev}}
+  send-default-pii: false
+  logging:
+    # Unhandled exceptions are captured by the starter; ERROR log lines need sentry-logback
+    # (pom.xml) and reach Sentry at this level or above.
+    minimum-event-level: error
 
 # ──── SpringDoc / Swagger ─────────────────────────────────────────────────────
 springdoc:

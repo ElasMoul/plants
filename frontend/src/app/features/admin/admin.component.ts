@@ -22,6 +22,7 @@ import {
   AdminAccess,
   AdminPlant,
   AdminActivity,
+  AdminDiagnosticResult,
   AdminModel,
   AdminOverview,
   AdminVerdictCounts,
@@ -117,6 +118,9 @@ export class AdminComponent implements OnInit {
   editingPlant?: AdminPlant;
   plantAction?: AdminPlant;
   savingPlant = false;
+  diagConfirming = false;
+  diagRunning = false;
+  diagResult?: AdminDiagnosticResult;
 
   ngOnInit(): void {
     this.api
@@ -370,6 +374,37 @@ export class AdminComponent implements OnInit {
     const completed =
       this.overview?.scans.reduce((s, d) => s + d.completed, 0) ?? 0;
     return total ? `${Math.round((completed / total) * 100)}%` : "—";
+  }
+  requestTestError(): void {
+    this.diagResult = undefined;
+    this.diagConfirming = true;
+  }
+  cancelTestError(): void {
+    this.diagConfirming = false;
+  }
+  /** The route is meant to fail: the 500 (or a 429) is the expected answer, not a fault. */
+  raiseTestError(): void {
+    if (this.diagRunning) return;
+    this.diagRunning = true;
+    this.diagConfirming = false;
+    this.api
+      .raiseTestError()
+      .pipe(
+        finalize(() => (this.diagRunning = false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () =>
+          (this.diagResult = {
+            errorId: "—",
+            message: "The test error was not raised.",
+          }),
+        error: (e: HttpErrorResponse) =>
+          (this.diagResult = {
+            errorId: e.error?.correlationId ?? e.headers?.get("X-Correlation-ID") ?? "—",
+            message: e.error?.message ?? this.message(e),
+          }),
+      });
   }
   loadVerdicts(): void {
     this.verdictError = false;
