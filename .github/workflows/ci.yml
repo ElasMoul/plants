@@ -338,6 +338,20 @@ jobs:
       - name: Unit tests (tagged receipt, running-app identity, lookup transport)
         run: tools/dev-delivery/.venv-ci/bin/python -m unittest discover -s tools/dev-delivery -p "test_*.py" -v
 
+  # Shared reverse proxy on the production VPS (PLA-174): validates the Caddyfile with
+  # an empty and a populated sites folder, proves the pre-deploy guard rejects a broken
+  # site file, and asserts the compose network/port layout. Docker only.
+  caddy-config-ci:
+    name: Caddy Config CI
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Validate Caddy config and compose layout
+        run: bash deploy/vps/test-caddy-config.sh
+
   # Auth hardening wave 1 characterization evidence. Keep these exact-file
   # runners separate from the full suites above so their reports prove that
   # every required security boundary actually executed.

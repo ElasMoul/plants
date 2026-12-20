@@ -17,3 +17,7 @@
 	encode gzip
 	reverse_proxy backend:8080
 }
+
+# Other apps on this VPS add their own site here, one file each (DEPLOYMENT.md
+# "Shared reverse proxy"). A glob with no match is not an error.
+import /etc/caddy/sites/*.caddy
