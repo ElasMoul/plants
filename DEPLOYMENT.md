@@ -157,6 +157,37 @@ All from `/opt/plantpal` as `deploy`:
   (into an empty database)
 - Copy backups off the box regularly — they live on the same disk as the data.
 
+### Shared reverse proxy
+
+Planotell's Caddy owns ports 80/443 on the VPS, so other apps on the same box are
+served by it too, without Planotell knowing anything about them. `deploy/vps/Caddyfile`
+ends with `import /etc/caddy/sites/*.caddy`; the `caddy` service mounts the host folder
+`/opt/edge/sites` read-only at `/etc/caddy/sites` and joins the external Docker network
+`edge` (only `caddy` does; only `caddy` publishes ports).
+
+- **One-time owner step, before the first release that carries this.** The deploy user
+  cannot create folders under `/opt`, so create it once on the VPS:
+  `sudo install -d -o deploy -g deploy /opt/edge/sites`. The deploy stops with that
+  exact command if the folder is missing. The `edge` network is created by the deploy
+  if absent (`docker network inspect edge || docker network create edge`).
+- **Adding an app.** The app puts one site file, `<app>.caddy`, in `/opt/edge/sites`
+  and attaches its container to the `edge` network (`external: true`, `name: edge`),
+  then proxies to it by container/service name. A site file holds one site block and
+  no global options (those live in Planotell's Caddyfile only).
+- **Reloading.** Validate first, then reload; never restart Caddy (a restart drops
+  Planotell's connections):
+  `docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile`, then
+  `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`
+  (from `/opt/plantpal`).
+- **Ownership.** Planotell's files (`Caddyfile`, `docker-compose.yml`, `.env`) are never
+  edited by another app; they are refreshed from the repository on every deploy.
+- **Pre-deploy guard.** Before `docker compose up`, `deploy.yml` runs
+  `deploy/vps/check-caddy-config.sh` (`caddy validate` in a throwaway container with the
+  same image, Caddyfile and environment as the service, plus the real `/opt/edge/sites`).
+  A broken site file therefore stops Planotell's deploy before the running stack is
+  touched. A file added after a deploy is not covered until you validate it yourself
+  (the reload bullet). The guard is tested in CI (`deploy/vps/test-caddy-config.sh`).
+
 ### Frontends on Vercel
 
 4. **Atlas frontend (second Vercel project)** — the atlas is a whole second app

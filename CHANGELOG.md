@@ -6,6 +6,9 @@
 
 ## [Unreleased] (opened 2026-07-04)
 
+### Added
+- Shared reverse proxy (PLA-174): the production Caddy imports `/etc/caddy/sites/*.caddy`, mounted read-only from the VPS folder `/opt/edge/sites`, and the `caddy` service joins the external Docker network `edge`, so other apps on the VPS can be served without their own Caddy. `deploy.yml` checks the folder exists (a one-time owner step, `sudo install -d -o deploy -g deploy /opt/edge/sites`), validates the whole Caddy config including the site files with `deploy/vps/check-caddy-config.sh` before touching the running stack, and creates the `edge` network if absent. New CI job `Caddy Config CI` tests the guard. See DEPLOYMENT.md "Shared reverse proxy". Ships with Planotell's next production release only.
+
 ### Changed
 - Admin email: the administrator address is now `admin@planotell.com`. Migration 050 renames the existing ADMIN account (only when the new address is free; idempotent); the previous address no longer signs in because no account holds it. Set `APP_ADMIN_BOOTSTRAP_EMAIL` to the new address in each real environment.
 - Local model: the Ollama text model is now Qwen 4 (`hf.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED:Q4_K_M`), replacing `gemma3:4b` as the `OLLAMA_MODEL` default and as the gateway `modelHint`. The reasoning preference `OLLAMA_GEMMA3` is renamed to `OLLAMA_QWEN4` (migration 049 moves stored values and the admin model setting). Qwen 4 has no vision, so there is no local vision model: the local vision option is no longer offered, it is reported unavailable, and a scan by a user who still has it stored fails with a message asking them to choose another vision model.

@@ -243,7 +243,7 @@ jobs:
           TARGET: deploy@${{ secrets.VPS_HOST }}
         run: |
           JAR=$(ls jar/plantpal-backend-*.jar | head -n1)
-          scp deploy/vps/docker-compose.yml deploy/vps/Caddyfile "$TARGET:/opt/plantpal/"
+          scp deploy/vps/docker-compose.yml deploy/vps/Caddyfile deploy/vps/check-caddy-config.sh "$TARGET:/opt/plantpal/"
           scp deploy/vps/backend/Dockerfile "$TARGET:/opt/plantpal/backend/Dockerfile"
           scp "$JAR" "$TARGET:/opt/plantpal/backend/app.jar.new"
 
@@ -261,6 +261,15 @@ jobs:
           cd /opt/plantpal
           [ -f backend/app.jar ] && cp backend/app.jar backend/app.jar.prev
           mv backend/app.jar.new backend/app.jar
+          # Shared reverse proxy (DEPLOYMENT.md): the folder is a one-time owner step
+          # (the deploy user cannot create it), the whole config incl. other apps'
+          # site files is validated before the running stack is touched, and the
+          # shared network is created if absent.
+          test -d /opt/edge/sites || { echo "/opt/edge/sites is missing: create it once on the VPS with: sudo install -d -o deploy -g deploy /opt/edge/sites"; exit 1; }
+          env_value() { sed -n "s/^$1=//p" .env | tail -n1 | sed -E -e 's/^"(.*)"$/\1/' -e "s/^'(.*)'$/\1/"; }
+          API_DOMAIN=$(env_value API_DOMAIN) API_DOMAIN_ALIAS=$(env_value API_DOMAIN_ALIAS) \
+            bash ./check-caddy-config.sh "$(docker compose config --images | grep -m1 '^caddy:')" ./Caddyfile /opt/edge/sites
+          docker network inspect edge >/dev/null 2>&1 || docker network create edge
           docker compose up -d --build --remove-orphans
           docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile </dev/null
           echo "waiting for backend health"
