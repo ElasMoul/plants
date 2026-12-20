@@ -87,8 +87,15 @@ services:
       API_DOMAIN_ALIAS: ${API_DOMAIN_ALIAS:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Site files of other apps on this VPS (DEPLOYMENT.md "Shared reverse proxy").
+      - /opt/edge/sites:/etc/caddy/sites:ro
       - caddy-data:/data
       - caddy-config:/config
+    # `default` is the project network every service already shares; `edge` is the
+    # shared network other apps join so Caddy can reach them. Only caddy joins it.
+    networks:
+      - default
+      - edge
 
 volumes:
   postgres-data:
@@ -96,3 +103,8 @@ volumes:
   photos:
   caddy-data:
   caddy-config:
+
+networks:
+  edge:
+    external: true
+    name: edge
