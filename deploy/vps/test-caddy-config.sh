@@ -66,6 +66,17 @@ assert "default" in svc["caddy"]["networks"], "caddy lost its default network"
 assert c["networks"]["edge"]["external"] is True and c["networks"]["edge"]["name"] == "edge", c["networks"]
 mounts = [(v["source"], v["target"], v.get("read_only")) for v in svc["caddy"]["volumes"]]
 assert ("/opt/edge/sites", "/etc/caddy/sites", True) in mounts, mounts
-print("ok   compose: caddy-only ports and edge, edge external, sites mounted read-only")
+# PLA-175: Caddy reaches the backend by a planotell- alias, never the shared-network-prone name.
+be = svc["backend"]["networks"]
+assert "edge" not in be, f"backend joined edge: {list(be)}"
+assert "planotell-backend" in (be["default"] or {}).get("aliases", []), be
+print("ok   compose: caddy-only ports and edge, edge external, sites read-only, backend off edge with planotell-backend alias")
 PY
+python3 -c '
+import re, sys
+ups = re.findall(r"^\s*reverse_proxy\s+(\S+)", sys.stdin.read(), re.M)
+assert ups, "no reverse_proxy found"
+assert all(u.startswith("planotell-") for u in ups), f"generic upstream in {ups}"
+print("ok   Caddyfile: every reverse_proxy upstream is a planotell- alias", ups)
+' <"$here/Caddyfile" || fail=1
 exit "$fail"

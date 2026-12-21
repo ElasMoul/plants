@@ -165,6 +165,14 @@ ends with `import /etc/caddy/sites/*.caddy`; the `caddy` service mounts the host
 `/opt/edge/sites` read-only at `/etc/caddy/sites` and joins the external Docker network
 `edge` (only `caddy` does; only `caddy` publishes ports).
 
+Docker registers every compose service name as a DNS alias on each network it joins, and
+Caddy resolves upstream names across all its networks, so a bare name like `backend` can
+land on another app's container. Planotell's own upstreams therefore use the `planotell-`
+prefixed alias `planotell-backend` (set on the backend service in `docker-compose.yml`),
+and other apps on `edge` must prefix their compose service names with their app name
+(`meetreze-backend`, not `backend`). On 2026-12-21 meetreze's `backend` service on `edge`
+shadowed Planotell's and `api.plants.moulworks.com` answered 502 until it was disconnected.
+
 - **One-time owner step, before the first release that carries this.** The deploy user
   cannot create folders under `/opt`, so create it once on the VPS:
   `sudo install -d -o deploy -g deploy /opt/edge/sites`. The deploy stops with that
