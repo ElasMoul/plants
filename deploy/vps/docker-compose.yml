@@ -52,6 +52,13 @@ services:
     # Every app variable (JWT_SECRET, ANTHROPIC_API_KEY, CLOUDINARY_URL, ...) comes
     # from .env; the two connection URLs are derived here so the passwords live once.
     env_file: .env
+    # Caddy proxies to this alias, never to the service name `backend`: Caddy also joins
+    # the shared `edge` network, where another app's `backend` would shadow this one.
+    # The backend stays on `default` only (DEPLOYMENT.md "Shared reverse proxy").
+    networks:
+      default:
+        aliases:
+          - planotell-backend
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DATABASE_URL: jdbc:postgresql://postgres:5432/plantpal?user=plantpal&password=${POSTGRES_PASSWORD}

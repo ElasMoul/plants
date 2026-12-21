@@ -15,7 +15,9 @@
 # list is just API_DOMAIN. Each host gets its own certificate.
 {$API_DOMAIN} {$API_DOMAIN_ALIAS:} {
 	encode gzip
-	reverse_proxy backend:8080
+	# planotell-backend is a network alias (docker-compose.yml), not the service name:
+	# a bare `backend` would also match another app's service on the shared edge network.
+	reverse_proxy planotell-backend:8080
 }
 
 # Other apps on this VPS add their own site here, one file each (DEPLOYMENT.md
