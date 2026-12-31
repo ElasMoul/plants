@@ -29,6 +29,7 @@ deploy, on its own cadence; the platform observes via `app.health`).
   that the `photos` volume survives redeploys.
 - **Async pipeline** — production runs WITHOUT Kafka (owner decision 2026-07-15):
   `app.identification.transport=in-process` in the prod profile.
+- **Logs** — each service keeps at most 100 MB of log (5 files of 20 MB), and the oldest lines go first; the limit takes effect when a deploy makes the containers new, including `caddy`, which also serves the other apps on this server, so they are unavailable for a few seconds during that deploy.
 
 ### Production hosts
 
